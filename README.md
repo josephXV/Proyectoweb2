@@ -1,58 +1,140 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# API de gestión de fincas piñeras
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Proyecto 01 del curso ITI-621, Tecnologías y Sistemas Web III (UTN, Sede Regional San Carlos).
 
-## About Laravel
+API REST para administrar la estructura física y productiva de una empresa dedicada al cultivo de piña: fincas, lotes, secciones, áreas y etapas productivas.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Integrantes y módulos
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Integrante | Módulo | Estado |
+|---|---|---|
+| Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
+| Joseph González Bello | Lotes y secciones | Pendiente |
+| Emesis Mairena Sevilla | Áreas | Pendiente |
+| Franklin Castillo Umaña | Etapas productivas | Pendiente |
+| Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tecnologías
 
-## Learning Laravel
+- PHP 8.3 o superior
+- Laravel 13
+- Laravel Sanctum (autenticación con tokens)
+- Spatie Laravel Permission (roles y permisos)
+- SQLite
+- Bruno (pruebas de la API)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Instalación
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Requisitos: PHP 8.3+, Composer y Git.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/josephXV/Proyectoweb2.git
+cd Proyectoweb2
+composer install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Crear el archivo de entorno:
 
-## Contributing
+```bash
+# Windows (CMD)
+copy .env.example .env
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# Linux o macOS
+cp .env.example .env
+```
 
-## Code of Conduct
+Preparar la aplicación:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=RolesSeeder
+php artisan serve
+```
 
-## Security Vulnerabilities
+Si `migrate` pregunta si desea crear la base de datos SQLite, responder `yes`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+La API queda disponible en `http://127.0.0.1:8000/api`.
 
-## License
+## Usuarios de prueba
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Solo para desarrollo local. Contraseña de todos: `password123`.
+
+| Correo | Rol | Permisos |
+|---|---|---|
+| `administrador@pina.test` | administrador | `consultar`, `gestionar-estructura`, `gestionar-produccion` |
+| `operario@pina.test` | operario | `consultar`, `gestionar-produccion` |
+| `consultor@pina.test` | consultor | `consultar` |
+
+## Autenticación
+
+1. Enviar `POST /api/login`:
+
+```json
+{
+  "email": "administrador@pina.test",
+  "password": "password123"
+}
+```
+
+2. Usar el token recibido en las demás solicitudes:
+
+```http
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+3. `POST /api/logout` invalida el token usado.
+
+## Endpoints disponibles
+
+| Método | Endpoint | Función | Permiso |
+|---|---|---|---|
+| POST | `/api/login` | Iniciar sesión | Público |
+| POST | `/api/logout` | Cerrar sesión | Usuario autenticado |
+| GET | `/api/fincas` | Listar fincas | `consultar` |
+| GET | `/api/fincas/{finca}` | Ver una finca | `consultar` |
+| POST | `/api/fincas` | Registrar finca | `gestionar-estructura` |
+| PUT/PATCH | `/api/fincas/{finca}` | Actualizar finca | `gestionar-estructura` |
+| DELETE | `/api/fincas/{finca}` | Eliminar lógicamente | `gestionar-estructura` |
+
+### Ejemplo: registrar una finca
+
+`POST /api/fincas`
+
+```json
+{
+  "nombre": "Finca La Esperanza",
+  "codigo": "F-001",
+  "ubicacion": "Pital, San Carlos",
+  "area_total": 120.5
+}
+```
+
+Responde `201 Created`. El estado inicial es `activa` y la fecha de registro se asigna automáticamente.
+
+## Códigos de respuesta
+
+| Código | Significado |
+|---|---|
+| 200 | Solicitud correcta |
+| 201 | Recurso creado |
+| 401 | Sin autenticación o credenciales incorrectas |
+| 403 | Autenticado, pero sin permiso |
+| 404 | Recurso no encontrado |
+| 422 | Datos no válidos |
+
+## Reglas de negocio implementadas
+
+- El código de cada finca es único, incluso entre las eliminadas.
+- El área total debe ser mayor que cero.
+- El estado de una finca es `activa` o `inactiva`.
+- Al eliminar una finca, se marca como `inactiva` y se aplica borrado lógico: deja de aparecer en las consultas, pero sigue en la base de datos.
+
+## Pruebas con Bruno
+
+1. En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`.
+2. Ejecutar **Login**: el token se guarda automáticamente en `{{token}}`.
+3. Ejecutar las demás solicitudes.
+
+Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guarda en `{{token_consultor}}`), correr la solicitud **403 - Consultor crea finca** y volver a iniciar sesión como administrador.
