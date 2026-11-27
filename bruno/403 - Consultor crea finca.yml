@@ -1,0 +1,30 @@
+info:
+  name: 403 - Consultor crea finca
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Finca no autorizada",
+        "codigo": "F-003",
+        "ubicacion": "Aguas Zarcas",
+        "area_total": 20
+      }
+  auth:
+    type: bearer
+    token: {{token_consultor}}
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

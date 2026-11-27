@@ -1,0 +1,30 @@
+info:
+  name: crear fincas
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas
+  headers:
+    - name: accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Finca La Esperanza",
+        "codigo": "F-001",
+        "ubicacion": "Pital, San Carlos",
+        "area_total": 120.5
+      }
+  auth:
+    type: bearer
+    token: {{token}}
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

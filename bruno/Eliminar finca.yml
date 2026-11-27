@@ -1,0 +1,21 @@
+info:
+  name: Eliminar finca
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: http://127.0.0.1:8000/api/fincas/2
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: {{token}}
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
