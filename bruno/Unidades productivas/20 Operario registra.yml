@@ -1,0 +1,34 @@
+info:
+  name: 20 Operario registra
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{seccion_up_id}}",
+        "codigo": "UP-06",
+        "nombre": "Siembra operario",
+        "area_sembrada": 1,
+        "fecha_siembra": "2026-11-28"
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_operario}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

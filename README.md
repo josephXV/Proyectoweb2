@@ -11,7 +11,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
 | Joseph González Bello | Lotes y secciones | Listo (ver `docs/lotes-y-secciones.md`) |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
-| Franklin Castillo Umaña | Etapas productivas | Parte 1: catálogo implementado; unidades productivas e historial pendientes |
+| Franklin Castillo Umaña | Etapas productivas | Partes 1 y 2: catálogo y unidades sembradas; etapas por unidad e historial pendientes |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
 ## Tecnologías
@@ -145,7 +145,7 @@ Esta parte de RF-05 implementa el catálogo de etapas: registrar, listar, consul
 
 ### Revisión de la base del equipo
 
-La rama `aporte-Frank` parte del commit `ee38763` de `main`. Al revisar el remoto, solo existe `main`: contiene autenticación, roles, permisos, fincas y sus solicitudes Bruno. Los módulos de lotes, secciones, áreas y reportes siguen pendientes en esta versión. La consulta de lotes por finca también está pendiente.
+La rama `aporte-Frank` parte del commit `ee38763` de `main`, que contiene autenticación, roles, permisos, fincas y sus solicitudes Bruno. El 28 de noviembre se revisaron nuevamente las ramas remotas y se integró el aporte `8edb1d7` de Joseph (`ccr-61432d49-r2ubxt`), con lotes, secciones y sus pruebas. Los módulos de áreas y reportes aún no estaban publicados. La consulta de lotes por finca también sigue pendiente en las rutas disponibles.
 
 El módulo reutiliza Sanctum, los usuarios de `RolesSeeder` y los permisos existentes. Las rutas están separadas en `routes/etapas-productivas.php`, que se carga dentro del grupo autenticado de `routes/api.php`. Los controladores y modelos mantienen las carpetas que utiliza el equipo. Las respuestas son objetos o listas JSON directos, como en fincas.
 
@@ -252,7 +252,7 @@ Cada solicitud contiene una comprobación del código HTTP esperado. Las pruebas
 
 ### Siguientes partes del aporte
 
-- Parte 2: unidades productivas vinculadas a las secciones y sus superficies realmente sembradas. Requiere integrar los modelos y campos de Joseph y Emesis.
+- Parte 2 implementada: unidades productivas vinculadas a las secciones de Joseph, con superficie y fecha de siembra. Ver `docs/unidades-productivas.md`. Queda pendiente conciliar esa superficie con la distribución de áreas de Emesis cuando se publique RF-04.
 - Parte 3: asignación y cambio de etapa, fechas, observaciones, estado del registro, etapa actual e historial sin perder registros anteriores.
 - Parte 4: consultas de secciones por etapa y datos para los reportes de Jairo, más pruebas de integración y actualización del diagrama completo.
 

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Lote;
 use App\Models\Seccion;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -77,15 +79,31 @@ class SeccionController extends Controller
      */
     public function update(Request $request, Seccion $seccion)
     {
-        $datos = $request->validate($this->reglas($seccion->lote, $seccion));
+        return DB::transaction(function () use ($request, $seccion): Seccion {
+            $seccion = Seccion::query()->lockForUpdate()->findOrFail($seccion->id);
+            $datos = $request->validate($this->reglas($seccion->lote, $seccion));
 
-        if (array_key_exists('area_total', $datos)) {
-            $this->validarArea($seccion->lote, (float) $datos['area_total'], $seccion);
-        }
+            if (array_key_exists('area_total', $datos)) {
+                $this->validarArea($seccion->lote, (float) $datos['area_total'], $seccion);
+                $sembrada = (float) $seccion->unidadesProductivas()->where('estado', 'activa')->sum('area_sembrada');
+                if ((int) round((float) $datos['area_total'] * 100) < (int) round($sembrada * 100)) {
+                    throw ValidationException::withMessages([
+                        'area_total' => ['El área de la sección no puede ser menor que la de sus unidades sembradas activas.'],
+                    ]);
+                }
+            }
 
-        $seccion->update($datos);
+            if (isset($datos['estado_utilizacion']) && $datos['estado_utilizacion'] !== 'en_uso'
+                && $seccion->unidadesProductivas()->where('estado', 'activa')->exists()) {
+                throw ValidationException::withMessages([
+                    'estado_utilizacion' => ['Una sección con unidades sembradas activas debe permanecer en uso.'],
+                ]);
+            }
 
-        return $seccion;
+            $seccion->update($datos);
+
+            return $seccion;
+        }, 3);
     }
 
     /**
@@ -94,10 +112,19 @@ class SeccionController extends Controller
      */
     public function destroy(Seccion $seccion)
     {
-        $seccion->update(['estado_utilizacion' => 'inactiva']);
-        $seccion->delete();
+        return DB::transaction(function () use ($seccion): JsonResponse {
+            $seccion = Seccion::query()->lockForUpdate()->findOrFail($seccion->id);
+            if ($seccion->unidadesProductivas()->where('estado', 'activa')->exists()) {
+                return response()->json([
+                    'message' => 'No se puede eliminar una sección con unidades sembradas activas.',
+                ], 409);
+            }
 
-        return response()->json(['message' => 'Sección eliminada']);
+            $seccion->update(['estado_utilizacion' => 'inactiva']);
+            $seccion->delete();
+
+            return response()->json(['message' => 'Sección eliminada']);
+        }, 3);
     }
 
     private function reglas(Lote $lote, ?Seccion $seccion = null): array

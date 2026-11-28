@@ -1,0 +1,36 @@
+info:
+  name: 03 Crear seccion de prueba
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/secciones
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "lote_id": "{{lote_up_id}}",
+        "codigo": "S-UP",
+        "nombre": "Sección de unidades",
+        "area_total": 10
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("seccion_up_id", res.body.id);
+        }
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

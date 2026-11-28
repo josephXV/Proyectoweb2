@@ -1,0 +1,34 @@
+info:
+  name: 09 Exceso de hectareas 422
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{seccion_up_id}}",
+        "codigo": "UP-03",
+        "nombre": "Exceso",
+        "area_sembrada": 8,
+        "fecha_siembra": "2026-11-28"
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });

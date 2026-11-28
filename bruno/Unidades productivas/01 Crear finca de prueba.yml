@@ -1,0 +1,39 @@
+info:
+  name: 01 Crear finca de prueba
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Finca de unidades productivas",
+        "codigo": "{{codigo_finca_up}}",
+        "ubicacion": "Pital",
+        "area_total": 100
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("codigo_finca_up", "FU-" + Date.now());
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("finca_up_id", res.body.id);
+        }
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

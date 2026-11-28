@@ -1,0 +1,34 @@
+info:
+  name: 05 Registrar segunda siembra
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{seccion_up_id}}",
+        "codigo": "UP-02",
+        "nombre": "Siembra sur",
+        "area_sembrada": 2.5,
+        "fecha_siembra": "2026-11-27"
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

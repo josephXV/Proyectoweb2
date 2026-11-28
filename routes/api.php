@@ -10,6 +10,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
     require __DIR__.'/etapas-productivas.php';
+    require __DIR__.'/unidades-productivas.php';
 
     Route::post('/logout', [AuthController::class, 'logout']);
 

@@ -1,0 +1,22 @@
+info:
+  name: 15 Consultor consulta
+  type: http
+  seq: 16
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/unidades-productivas?seccion_id={{seccion_up_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_up_consultor}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
