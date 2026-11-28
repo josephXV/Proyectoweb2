@@ -1,0 +1,38 @@
+info:
+  name: Etapas - Actualizar e inactivar
+  type: http
+  seq: 12
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_id}}
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "descripcion": "Etapa actualizada.",
+        "estado": "inactiva"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

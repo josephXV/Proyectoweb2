@@ -1,0 +1,38 @@
+info:
+  name: Etapas - Nombre duplicado 422
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/etapas-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "{{nombre_etapa}}",
+        "orden": 11
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

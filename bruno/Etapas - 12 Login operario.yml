@@ -1,0 +1,40 @@
+info:
+  name: Etapas - Login operario
+  type: http
+  seq: 20
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/login
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "operario@pina.test",
+        "password": "password123"
+      }
+  auth:
+    type: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          bru.setVar("token_operario", res.body.token);
+        }
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

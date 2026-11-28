@@ -11,7 +11,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
 | Joseph González Bello | Lotes y secciones | Pendiente |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
-| Franklin Castillo Umaña | Etapas productivas | Pendiente |
+| Franklin Castillo Umaña | Etapas productivas | Parte 1: catálogo implementado; unidades productivas e historial pendientes |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
 ## Tecnologías
@@ -138,3 +138,122 @@ Responde `201 Created`. El estado inicial es `activa` y la fecha de registro se 
 3. Ejecutar las demás solicitudes.
 
 Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guarda en `{{token_consultor}}`), correr la solicitud **403 - Consultor crea finca** y volver a iniciar sesión como administrador.
+
+## Etapas productivas: parte 1
+
+Esta parte de RF-05 implementa el catálogo de etapas: registrar, listar, consultar por identificador y actualizar. El catálogo describe las fases del cultivo; registrar una fase todavía no asigna terrenos ni convierte una sección en producción.
+
+### Revisión de la base del equipo
+
+La rama `aporte-Frank` parte del commit `ee38763` de `main`. Al revisar el remoto, solo existe `main`: contiene autenticación, roles, permisos, fincas y sus solicitudes Bruno. Los módulos de lotes, secciones, áreas y reportes siguen pendientes en esta versión. La consulta de lotes por finca también está pendiente.
+
+El módulo reutiliza Sanctum, los usuarios de `RolesSeeder` y los permisos existentes. Las rutas están separadas en `routes/etapas-productivas.php`, que se carga dentro del grupo autenticado de `routes/api.php`. Los controladores y modelos mantienen las carpetas que utiliza el equipo. Las respuestas son objetos o listas JSON directos, como en fincas.
+
+### Preparación
+
+Usar PHP 8.3 o superior. Si la terminal utiliza PHP 8.2 de XAMPP, seleccionar primero un PHP compatible; no se debe bajar la versión de Laravel del proyecto para ejecutarlo.
+
+```bash
+composer install
+php artisan migrate
+php artisan db:seed --class=RolesSeeder
+php artisan db:seed --class=EtapasProductivasSeeder
+```
+
+El seeder del catálogo incluye las nueve etapas de referencia del enunciado. Puede ejecutarse nuevamente: no duplica nombres existentes ni sobrescribe sus descripciones, orden o estado. Si una etapa de referencia fue renombrada, ejecutar el seeder nuevamente crea la referencia con su nombre original.
+
+### Endpoints del catálogo
+
+| Método | Endpoint | Controlador y método | Permiso | Respuesta |
+|---|---|---|---|---|
+| GET | `/api/etapas-productivas` | `EtapaProductivaController@index` | `consultar` | 200, lista ordenada |
+| GET | `/api/etapas-productivas/{etapaProductiva}` | `EtapaProductivaController@show` | `consultar` | 200, objeto |
+| POST | `/api/etapas-productivas` | `EtapaProductivaController@store` | `gestionar-produccion` | 201, objeto creado |
+| PUT/PATCH | `/api/etapas-productivas/{etapaProductiva}` | `EtapaProductivaController@update` | `gestionar-produccion` | 200, objeto actualizado |
+
+Administrador y operario pueden consultar y modificar el catálogo. Consultor puede consultar. Las solicitudes sin token reciben 401; las operaciones sin permiso, 403; los identificadores inexistentes, 404; los datos inválidos, 422.
+
+### Campos y decisiones de diseño
+
+| Campo | Regla |
+|---|---|
+| `id` | Clave primaria generada por la base de datos |
+| `nombre` | Obligatorio, texto de hasta 100 caracteres y único |
+| `descripcion` | Opcional, admite null, hasta 1000 caracteres |
+| `orden` | Obligatorio, entero entre 1 y 65535 |
+| `estado` | `activa` o `inactiva`; `activa` por defecto |
+| `created_at`, `updated_at` | Fechas administradas por Laravel |
+
+`orden`, `descripcion` y el estado del catálogo son decisiones de esta implementación para organizar y administrar las fases. El enunciado no fija los campos exactos del catálogo. El orden sirve para mostrar las etapas: no obliga a avanzar automáticamente ni impide repetir una fase en un nuevo ciclo. Se permiten etapas con el mismo orden y se desempata por identificador.
+
+El nombre tiene restricción UNIQUE en la migración y validación al crear o actualizar. En SQLite la comparación de nombres distingue mayúsculas. PUT y PATCH permiten actualizar solo los campos enviados; enviar null en nombre, orden o estado es inválido. Solo se persisten los campos validados.
+
+La inactivación se hace mediante PATCH. No se ofrece eliminación física del catálogo, para preparar la conservación del historial. Las etapas inactivas siguen siendo consultables. La restricción para no asignarlas a nuevas unidades se implementará junto con las asociaciones en la siguiente parte.
+
+En esta primera tabla no corresponde una clave foránea: es un catálogo independiente. Las claves hacia secciones y etapas pertenecerán a las migraciones de unidades productivas e historial, cuando se implemente esa parte.
+
+```mermaid
+erDiagram
+    etapas_productivas {
+        bigint id PK
+        varchar nombre UK
+        text descripcion
+        smallint orden
+        enum estado
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+### Ejemplo
+
+`POST /api/etapas-productivas`, con token de administrador u operario:
+
+```json
+{
+  "nombre": "Seguimiento del cultivo",
+  "descripcion": "Revisión del desarrollo de las plantas.",
+  "orden": 10
+}
+```
+
+Respuesta 201, con identificador y fechas asignados por la aplicación:
+
+```json
+{
+  "id": 10,
+  "nombre": "Seguimiento del cultivo",
+  "descripcion": "Revisión del desarrollo de las plantas.",
+  "orden": 10,
+  "estado": "activa",
+  "created_at": "2026-11-27T18:00:00.000000Z",
+  "updated_at": "2026-11-27T18:00:00.000000Z"
+}
+```
+
+Para inactivarla, enviar `PATCH /api/etapas-productivas/10` con `{"estado":"inactiva"}`. El identificador real depende de la base de datos.
+
+### Pruebas de esta parte
+
+```bash
+php artisan test --compact --filter=EtapaProductivaTest
+```
+
+Las pruebas usan SQLite en memoria y verifican autenticación con tokens, permisos de los tres roles, orden del catálogo, creación, cambios parciales, inactivación y reactivación, nombres duplicados, campos inválidos, 404 y carga repetida del seeder. También comprueban las rutas existentes de fincas.
+
+En la colección Bruno existente se agregaron solicitudes con el prefijo **Etapas**. Ejecutarlas en orden numérico después de **Login** como administrador. Si antes se ejecutó **Logout**, volver a iniciar sesión.
+
+1. Listar, crear, consultar y actualizar. Crear guarda `etapa_id` automáticamente y genera un nombre de prueba nuevo en cada ejecución.
+2. Comprobar nombre duplicado y datos inválidos (422), identificador inexistente (404) y consulta sin token (401).
+3. Iniciar sesión como consultor, consultar el catálogo (200) e intentar crear (403).
+4. Iniciar sesión como operario y actualizar la etapa de prueba (200).
+
+Cada solicitud contiene una comprobación del código HTTP esperado. Las pruebas de creación dejan una etapa adicional en la base local. Las solicitudes de fincas existentes conservan su configuración.
+
+### Siguientes partes del aporte
+
+- Parte 2: unidades productivas vinculadas a las secciones y sus superficies realmente sembradas. Requiere integrar los modelos y campos de Joseph y Emesis.
+- Parte 3: asignación y cambio de etapa, fechas, observaciones, estado del registro, etapa actual e historial sin perder registros anteriores.
+- Parte 4: consultas de secciones por etapa y datos para los reportes de Jairo, más pruebas de integración y actualización del diagrama completo.
+
+En esas partes se debe validar que una sección sin área sembrada no aparezca en producción y que las unidades no contabilicen dos veces la misma superficie. El catálogo puede contener “Preparación del terreno” como referencia del enunciado; esto por sí solo no autoriza asociar una superficie sin sembrar a producción.

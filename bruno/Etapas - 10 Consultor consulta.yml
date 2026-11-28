@@ -1,0 +1,29 @@
+info:
+  name: Etapas - Consultor consulta
+  type: http
+  seq: 18
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/etapas-productivas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_consultor}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
