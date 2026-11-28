@@ -1,0 +1,27 @@
+info:
+  name: 10 Historial conserva dos etapas
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/unidades-productivas/{{unidad_hist_id}}/historial
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Conserva ambas etapas", function () {
+          expect(res.body.length).to.equal(2);
+          expect(res.body[0].estado).to.equal("finalizada");
+          expect(res.body[1].estado).to.equal("activa");
+        });

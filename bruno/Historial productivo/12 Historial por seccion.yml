@@ -1,0 +1,22 @@
+info:
+  name: 12 Historial por seccion
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_hist_id}}/historial-etapas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });

@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\EtapaProductivaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EtapaProductiva extends Model
 {
@@ -20,5 +21,10 @@ class EtapaProductiva extends Model
         return [
             'orden' => 'integer',
         ];
+    }
+
+    public function historialEtapas(): HasMany
+    {
+        return $this->hasMany(HistorialEtapa::class);
     }
 }

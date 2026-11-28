@@ -1,0 +1,32 @@
+info:
+  name: 09 Cambiar a desarrollo
+  type: http
+  seq: 10
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/unidades-productivas/{{unidad_hist_id}}/etapa
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "etapa_productiva_id": "{{etapa_hist_b}}",
+        "fecha_inicio": "2026-11-10",
+        "observaciones": "Desarrollo del cultivo."
+      }
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });

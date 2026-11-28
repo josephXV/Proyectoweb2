@@ -1,0 +1,31 @@
+info:
+  name: 16 Etapa inexistente 422
+  type: http
+  seq: 17
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/unidades-productivas/{{unidad_hist_id}}/etapa
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "etapa_productiva_id": 999999,
+        "fecha_inicio": "2026-11-20"
+      }
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });

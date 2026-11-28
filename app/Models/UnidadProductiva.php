@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class UnidadProductiva extends Model
 {
@@ -39,5 +41,15 @@ class UnidadProductiva extends Model
                             ->whereHas('finca', fn (Builder $fincas): Builder => $fincas->where('estado', 'activa'));
                     });
             });
+    }
+
+    public function historialEtapas(): HasMany
+    {
+        return $this->hasMany(HistorialEtapa::class);
+    }
+
+    public function etapaActual(): HasOne
+    {
+        return $this->hasOne(HistorialEtapa::class)->where('estado', 'activa');
     }
 }

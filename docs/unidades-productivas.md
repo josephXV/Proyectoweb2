@@ -1,6 +1,6 @@
 # Unidades productivas: parte 2 del aporte de Franklin
 
-Esta parte de RF-05 registra superficies sembradas independientes dentro de una sección. Dos superficies sembradas en fechas distintas se registran como unidades distintas. La etapa y su historial se implementarán en la parte 3.
+Esta parte de RF-05 registra superficies sembradas independientes dentro de una sección. Dos superficies sembradas en fechas distintas se registran como unidades distintas. La asignación de etapas y su historial están implementados en la parte 3, documentada en `docs/historial-productivo.md`.
 
 ## Base integrada del equipo
 
@@ -117,4 +117,4 @@ Las pruebas usan SQLite en memoria. Cubren creación, permisos, estructura inact
 
 ## Próxima parte
 
-Asignar etapas a unidades sembradas y registrar cada cambio con inicio, finalización cuando corresponda, observaciones y estado. Después se agregarán etapa actual, historial y consultas por etapa. RF-05 completo todavía requiere esas operaciones.
+La parte 3 agrega asignación y cambio de etapas con fechas, observaciones, estado, etapa actual e historial por unidad y sección. Quedan las consultas de secciones por etapa y la integración con RF-04 cuando se publique el módulo de áreas.
