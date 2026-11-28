@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Finca extends Model
@@ -17,4 +18,9 @@ class Finca extends Model
         'area_total' => 'float',
         'fecha_registro' => 'date:Y-m-d',
     ];
+
+    public function lotes(): HasMany
+    {
+        return $this->hasMany(Lote::class);
+    }
 }
