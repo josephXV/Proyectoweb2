@@ -9,7 +9,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 | Integrante | Módulo | Estado |
 |---|---|---|
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
-| Joseph González Bello | Lotes y secciones | Pendiente |
+| Joseph González Bello | Lotes y secciones | Listo (ver `docs/lotes-y-secciones.md`) |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
 | Franklin Castillo Umaña | Etapas productivas | Pendiente |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
