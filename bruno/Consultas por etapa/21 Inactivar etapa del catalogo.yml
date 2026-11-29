@@ -1,0 +1,30 @@
+info:
+  name: 21 Inactivar etapa del catalogo
+  type: http
+  seq: 22
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_consulta_b}}
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "estado": "inactiva"
+      }
+  auth:
+    type: bearer
+    token: "{{token_consulta_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });

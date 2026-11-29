@@ -48,6 +48,14 @@ class UnidadProductiva extends Model
         return $this->hasMany(HistorialEtapa::class);
     }
 
+    public function scopeEnEtapa(Builder $query, int $etapaId): Builder
+    {
+        return $query->enProduccion()->whereHas(
+            'etapaActual',
+            fn (Builder $historial): Builder => $historial->where('etapa_productiva_id', $etapaId),
+        );
+    }
+
     public function etapaActual(): HasOne
     {
         return $this->hasOne(HistorialEtapa::class)->where('estado', 'activa');

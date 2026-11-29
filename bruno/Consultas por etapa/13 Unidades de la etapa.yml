@@ -1,0 +1,25 @@
+info:
+  name: 13 Unidades de la etapa
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_consulta_b}}/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_consulta_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Dos unidades vigentes", function () {
+          expect(res.body.length).to.equal(2);
+        });

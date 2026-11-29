@@ -109,4 +109,4 @@ Las solicitudes comprueban creación de datos, asignación inicial, cambio, cons
 
 ## Pendiente
 
-La siguiente parte agregará consultas de secciones por etapa y los datos de apoyo para los reportes de Jairo. También falta conciliar las superficies con RF-04 cuando Emesis publique su módulo, como se explica en `docs/unidades-productivas.md`. Esta entrega no agrega cierre/inactivación de unidades ni eliminación de historial.
+La parte 4 ya agrega consultas de secciones por etapa y datos de apoyo para los reportes de Jairo, descritos en `docs/consultas-por-etapa.md`. Falta conciliar las superficies con RF-04 cuando Emesis publique su módulo, como se explica en `docs/unidades-productivas.md`. No se ofrece cierre/inactivación de unidades ni eliminación de historial en estas entregas.

@@ -11,7 +11,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
 | Joseph González Bello | Lotes y secciones | Listo (ver `docs/lotes-y-secciones.md`) |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
-| Franklin Castillo Umaña | Etapas productivas | Partes 1 a 3: catálogo, unidades sembradas, cambios de etapa e historial; consultas por etapa pendientes |
+| Franklin Castillo Umaña | Etapas productivas | Partes 1 a 4 implementadas (RF-05); conciliación con áreas RF-04 pendiente de integración |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
 ## Tecnologías
@@ -254,6 +254,6 @@ Cada solicitud contiene una comprobación del código HTTP esperado. Las pruebas
 
 - Parte 2 implementada: unidades productivas vinculadas a las secciones de Joseph, con superficie y fecha de siembra. Ver `docs/unidades-productivas.md`. Queda pendiente conciliar esa superficie con la distribución de áreas de Emesis cuando se publique RF-04.
 - Parte 3 implementada: asignación y cambio de etapa, fechas, observaciones, estado del registro, etapa actual e historial por unidad y sección. Ver `docs/historial-productivo.md`.
-- Parte 4: consultas de secciones por etapa y datos para los reportes de Jairo, más pruebas de integración y actualización del diagrama completo.
+- Parte 4 implementada: consultas de secciones y unidades por etapa vigente, resumen de hectáreas y conteos para los reportes de Jairo. Ver `docs/consultas-por-etapa.md`, con el diagrama integrado y la correspondencia de RF-05 con sus endpoints.
 
 En esas partes se debe validar que una sección sin área sembrada no aparezca en producción y que las unidades no contabilicen dos veces la misma superficie. El catálogo puede contener “Preparación del terreno” como referencia del enunciado; esto por sí solo no autoriza asociar una superficie sin sembrar a producción.
