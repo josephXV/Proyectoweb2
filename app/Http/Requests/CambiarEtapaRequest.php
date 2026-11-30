@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CambiarEtapaRequest extends FormRequest
 {
+    /** El permiso gestionar-produccion se comprueba en el middleware de la ruta. */
     public function authorize(): bool
     {
         return true;

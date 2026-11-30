@@ -18,8 +18,6 @@ http:
         "email": "administrador@pina.test",
         "password": "password123"
       }
-  auth:
-    type: none
 
 runtime:
   scripts:
@@ -28,6 +26,8 @@ runtime:
         if (res.status === 200) {
           bru.setVar("token_up_admin", res.body.token);
         }
+    - type: tests
+      code: |-
         test("HTTP 200", function () {
           expect(res.status).to.equal(200);
         });

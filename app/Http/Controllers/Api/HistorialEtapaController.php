@@ -17,6 +17,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class HistorialEtapaController extends Controller
 {
+    /**
+     * Cierra la etapa vigente y abre la siguiente sin sustituir el historial.
+     * Si falla una escritura, la transacción conserva la etapa anterior activa.
+     */
     public function cambiar(CambiarEtapaRequest $request, UnidadProductiva $unidadProductiva): JsonResponse
     {
         $datos = $request->validated();
@@ -77,6 +81,7 @@ class HistorialEtapaController extends Controller
         return $unidadProductiva->etapaActual()->with('etapaProductiva')->firstOrFail();
     }
 
+    /** El historial sigue disponible para consultar unidades que ya no producen. */
     public function historial(UnidadProductiva $unidadProductiva): Collection
     {
         return $unidadProductiva->historialEtapas()->with('etapaProductiva')

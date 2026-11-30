@@ -25,10 +25,10 @@ class UnidadProductivaController extends Controller
         return $consulta->orderBy('id')->get();
     }
 
-    public function show(int $unidadProductiva): UnidadProductiva
+    public function show(UnidadProductiva $unidadProductiva): UnidadProductiva
     {
         return UnidadProductiva::query()->enProduccion()
-            ->with('seccion.lote.finca')->findOrFail($unidadProductiva);
+            ->with('seccion.lote.finca')->findOrFail($unidadProductiva->id);
     }
 
     public function porSeccion(Seccion $seccion): Collection
@@ -36,6 +36,9 @@ class UnidadProductivaController extends Controller
         return $seccion->unidadesProductivas()->enProduccion()->orderBy('id')->get();
     }
 
+    /**
+     * Guarda la siembra y marca su sección en uso en una sola transacción.
+     */
     public function store(StoreUnidadProductivaRequest $request): JsonResponse
     {
         $datos = $request->validated();
@@ -53,6 +56,7 @@ class UnidadProductivaController extends Controller
                 ]);
             }
 
+            /** Compara centésimas de hectárea para evitar diferencias de redondeo. */
             $ocupada = (int) round((float) $seccion->unidadesProductivas()->where('estado', 'activa')->sum('area_sembrada') * 100);
             $solicitada = (int) round((float) $datos['area_sembrada'] * 100);
             $total = (int) round($seccion->area_total * 100);

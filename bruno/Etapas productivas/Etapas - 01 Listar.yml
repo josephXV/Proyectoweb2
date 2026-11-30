@@ -1,11 +1,11 @@
 info:
-  name: Etapas - Consultar etapa
+  name: Etapas - Listar catalogo
   type: http
-  seq: 11
+  seq: 9
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_id}}
+  url: http://127.0.0.1:8000/api/etapas-productivas
   headers:
     - name: Accept
       value: application/json
@@ -15,7 +15,7 @@ http:
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
         test("HTTP 200", function () {
           expect(res.status).to.equal(200);

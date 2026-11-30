@@ -1,23 +1,24 @@
 info:
-  name: Etapas - Sin token 401
+  name: Etapas - Consultar etapa
   type: http
-  seq: 16
+  seq: 11
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/etapas-productivas
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_id}}
   headers:
     - name: Accept
       value: application/json
   auth:
-    type: none
+    type: bearer
+    token: "{{token}}"
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
-        test("HTTP 401", function () {
-          expect(res.status).to.equal(401);
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
         });
 
 settings:

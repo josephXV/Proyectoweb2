@@ -8,7 +8,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 
 | Integrante | Módulo | Estado |
 |---|---|---|
-| Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
+| Diana Pamela Ramírez García | Autenticación, roles y fincas | Implementado; los lotes por finca se consultan con `GET /api/lotes?finca_id=ID` |
 | Joseph González Bello | Lotes y secciones | Listo (ver `docs/lotes-y-secciones.md`) |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
 | Franklin Castillo Umaña | Etapas productivas | Partes 1 a 4 implementadas (RF-05); conciliación con áreas RF-04 pendiente de integración |
@@ -145,7 +145,7 @@ Esta parte de RF-05 implementa el catálogo de etapas: registrar, listar, consul
 
 ### Revisión de la base del equipo
 
-La rama `aporte-Frank` parte del commit `ee38763` de `main`, que contiene autenticación, roles, permisos, fincas y sus solicitudes Bruno. El 28 de noviembre se revisaron nuevamente las ramas remotas y se integró el aporte `8edb1d7` de Joseph (`ccr-61432d49-r2ubxt`), con lotes, secciones y sus pruebas. Los módulos de áreas y reportes aún no estaban publicados. La consulta de lotes por finca también sigue pendiente en las rutas disponibles.
+La rama `aporte-Frank` parte del commit `ee38763` de `main`, que contiene autenticación, roles, permisos, fincas y sus solicitudes Bruno. El 28 de noviembre se integró el aporte `8edb1d7` de Joseph (`ccr-61432d49-r2ubxt`), con lotes, secciones y sus pruebas. La revisión del 29 de noviembre no encontró otros avances publicados. Áreas y reportes siguen pendientes. Los lotes asociados a una finca ya se pueden consultar con el filtro `GET /api/lotes?finca_id=ID`.
 
 El módulo reutiliza Sanctum, los usuarios de `RolesSeeder` y los permisos existentes. Las rutas están separadas en `routes/etapas-productivas.php`, que se carga dentro del grupo autenticado de `routes/api.php`. Los controladores y modelos mantienen las carpetas que utiliza el equipo. Las respuestas son objetos o listas JSON directos, como en fincas.
 
@@ -241,7 +241,7 @@ php artisan test --compact --filter=EtapaProductivaTest
 
 Las pruebas usan SQLite en memoria y verifican autenticación con tokens, permisos de los tres roles, orden del catálogo, creación, cambios parciales, inactivación y reactivación, nombres duplicados, campos inválidos, 404 y carga repetida del seeder. También comprueban las rutas existentes de fincas.
 
-En la colección Bruno existente se agregaron solicitudes con el prefijo **Etapas**. Ejecutarlas en orden numérico después de **Login** como administrador. Si antes se ejecutó **Logout**, volver a iniciar sesión.
+En Bruno, abrir la carpeta **Etapas productivas** y ejecutar desde **00 Login administrador**. Cada carpeta de tu aporte tiene su propia preparación y puede probarse de forma independiente.
 
 1. Listar, crear, consultar y actualizar. Crear guarda `etapa_id` automáticamente y genera un nombre de prueba nuevo en cada ejecución.
 2. Comprobar nombre duplicado y datos inválidos (422), identificador inexistente (404) y consulta sin token (401).
@@ -249,6 +249,8 @@ En la colección Bruno existente se agregaron solicitudes con el prefijo **Etapa
 4. Iniciar sesión como operario y actualizar la etapa de prueba (200).
 
 Cada solicitud contiene una comprobación del código HTTP esperado. Las pruebas de creación dejan una etapa adicional en la base local. Las solicitudes de fincas existentes conservan su configuración.
+
+La revisión de requisitos, resultados de pruebas y pendientes del equipo está en `docs/revision-entrega.md`. Para estudiar el módulo, seguir el recorrido de rutas, validaciones, controladores, modelos y pruebas indicado en ese documento.
 
 ### Siguientes partes del aporte
 

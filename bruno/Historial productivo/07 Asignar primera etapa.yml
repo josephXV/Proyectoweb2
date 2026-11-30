@@ -25,7 +25,7 @@ http:
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
         test("HTTP 200", function () {
           expect(res.status).to.equal(200);

@@ -80,4 +80,4 @@ Carpetas `bruno/Lotes` y `bruno/Secciones`, con casos de éxito y de error (403,
 
 ## Pruebas
 
-`tests/Feature/LoteSeccionTest.php` (14 pruebas). Se ejecutan con `php artisan test`.
+`tests/Feature/LoteSeccionTest.php` (12 pruebas). Se ejecutan con `php artisan test`.

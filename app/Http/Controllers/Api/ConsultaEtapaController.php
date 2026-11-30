@@ -33,6 +33,7 @@ class ConsultaEtapaController extends Controller
             ->orderBy('id')->get();
     }
 
+    /** Cuenta secciones distintas y suma únicamente las superficies coincidentes. */
     public function resumen(EtapaProductiva $etapaProductiva): JsonResponse
     {
         $resumen = UnidadProductiva::query()->enEtapa($etapaProductiva->id)

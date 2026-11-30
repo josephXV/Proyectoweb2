@@ -30,6 +30,7 @@ class UnidadProductiva extends Model
         return $this->belongsTo(Seccion::class);
     }
 
+    /** Excluye superficies sin sembrar y unidades con estructura inactiva o eliminada. */
     public function scopeEnProduccion(Builder $query): Builder
     {
         return $query->where('estado', 'activa')
@@ -48,6 +49,7 @@ class UnidadProductiva extends Model
         return $this->hasMany(HistorialEtapa::class);
     }
 
+    /** Filtra la etapa vigente; las filas finalizadas del historial no participan. */
     public function scopeEnEtapa(Builder $query, int $etapaId): Builder
     {
         return $query->enProduccion()->whereHas(

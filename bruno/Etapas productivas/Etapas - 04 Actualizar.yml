@@ -1,11 +1,11 @@
 info:
-  name: Etapas - Nombre duplicado 422
+  name: Etapas - Actualizar e inactivar
   type: http
-  seq: 13
+  seq: 12
 
 http:
-  method: POST
-  url: http://127.0.0.1:8000/api/etapas-productivas
+  method: PATCH
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_id}}
   headers:
     - name: Accept
       value: application/json
@@ -15,8 +15,8 @@ http:
     type: json
     data: |-
       {
-        "nombre": "{{nombre_etapa}}",
-        "orden": 11
+        "descripcion": "Etapa actualizada.",
+        "estado": "inactiva"
       }
   auth:
     type: bearer
@@ -24,10 +24,10 @@ http:
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
-        test("HTTP 422", function () {
-          expect(res.status).to.equal(422);
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
         });
 
 settings:

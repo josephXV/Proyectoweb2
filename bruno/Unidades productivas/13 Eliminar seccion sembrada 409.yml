@@ -15,7 +15,7 @@ http:
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
         test("HTTP 409", function () {
           expect(res.status).to.equal(409);

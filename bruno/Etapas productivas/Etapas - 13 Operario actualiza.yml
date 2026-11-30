@@ -1,21 +1,29 @@
 info:
-  name: Etapas - Listar catalogo
+  name: Etapas - Operario actualiza
   type: http
-  seq: 9
+  seq: 21
 
 http:
-  method: GET
-  url: http://127.0.0.1:8000/api/etapas-productivas
+  method: PATCH
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_id}}
   headers:
     - name: Accept
       value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "estado": "activa"
+      }
   auth:
     type: bearer
-    token: "{{token}}"
+    token: "{{token_operario}}"
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
         test("HTTP 200", function () {
           expect(res.status).to.equal(200);

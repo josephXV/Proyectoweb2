@@ -1,11 +1,11 @@
 info:
-  name: Etapas - Login consultor
+  name: Etapas - Datos invalidos 422
   type: http
-  seq: 17
+  seq: 14
 
 http:
   method: POST
-  url: http://127.0.0.1:8000/api/login
+  url: http://127.0.0.1:8000/api/etapas-productivas
   headers:
     - name: Accept
       value: application/json
@@ -15,21 +15,20 @@ http:
     type: json
     data: |-
       {
-        "email": "consultor@pina.test",
-        "password": "password123"
+        "nombre": "",
+        "orden": 0,
+        "estado": "desconocida"
       }
   auth:
-    type: none
+    type: bearer
+    token: "{{token}}"
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
-        if (res.status === 200) {
-          bru.setVar("token_consultor", res.body.token);
-        }
-        test("HTTP 200", function () {
-          expect(res.status).to.equal(200);
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
         });
 
 settings:

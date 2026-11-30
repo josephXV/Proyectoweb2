@@ -227,6 +227,7 @@ class UnidadProductivaTest extends TestCase
     {
         $this->autenticar('consultor');
         $this->getJson('/api/unidades-productivas/99999')->assertNotFound();
+        $this->getJson('/api/unidades-productivas/999999999999999999999999999999')->assertNotFound();
         $this->getJson('/api/secciones/99999/unidades-productivas')->assertNotFound();
         $this->getJson('/api/unidades-productivas?seccion_id=abc')->assertUnprocessable();
         $this->getJson('/api/unidades-productivas?seccion_id=99999')->assertOk()->assertExactJson([]);

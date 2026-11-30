@@ -22,6 +22,7 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'sqlite') {
+            /** Permite varias etapas finalizadas, pero solo una activa por unidad. */
             DB::statement("CREATE UNIQUE INDEX historial_etapas_unica_activa ON historial_etapas (unidad_productiva_id) WHERE estado = 'activa'");
         }
     }

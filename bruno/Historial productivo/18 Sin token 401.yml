@@ -9,12 +9,10 @@ http:
   headers:
     - name: Accept
       value: application/json
-  auth:
-    type: none
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
         test("HTTP 401", function () {
           expect(res.status).to.equal(401);

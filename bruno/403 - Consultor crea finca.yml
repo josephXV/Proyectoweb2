@@ -20,8 +20,7 @@ http:
       }
   auth:
     type: bearer
-    token: {{token_consultor}}
-
+    token: "{{token_consultor}}"
 settings:
   encodeUrl: true
   timeout: 0

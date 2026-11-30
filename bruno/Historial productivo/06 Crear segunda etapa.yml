@@ -32,6 +32,8 @@ runtime:
         if (res.status === 201) {
           bru.setVar("etapa_hist_b", res.body.id);
         }
+    - type: tests
+      code: |-
         test("HTTP 201", function () {
           expect(res.status).to.equal(201);
         });
