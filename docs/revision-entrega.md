@@ -4,6 +4,8 @@ Fecha de revisión: 29 de noviembre de 2026.
 
 Se contrastaron los endpoints con el enunciado de Proyecto 01, la guía de REST API de Clase 08 disponible y los avances publicados en las ramas del equipo. El PDF original de Clase 08 no estaba en la ruta local indicada, por lo que la comparación de esa clase se limita a la guía compartida.
 
+En la última consulta apareció `areas-rf04-Emesis`. Se comprobó que apunta al mismo commit `ee38763` que `main`, sin cambios de implementación respecto a esa base. La rama ya está creada, pero todavía no contiene el módulo de áreas.
+
 ## Resultado del aporte de Franklin
 
 RF-05 tiene implementadas sus ocho operaciones: registrar y actualizar el catálogo, consultar etapas, asociarlas a unidades sembradas, cambiarlas, consultar etapa actual, conservar historial y listar secciones por etapa. La correspondencia de requisitos y rutas está en `docs/consultas-por-etapa.md`.
@@ -45,7 +47,7 @@ Estas ejecuciones crean datos ficticios en la base local. No deben ejecutarse so
 |---|---|---|
 | Diana | Autenticación, roles y fincas | Prueba conjunta y revisión final del módulo al integrar todo el proyecto. Los lotes de una finca ya se consultan mediante `/api/lotes?finca_id=ID`. |
 | Joseph | Lotes y secciones, integrados en esta rama | Conectar la consulta de áreas y los filtros por condición productiva con RF-04. El filtro actual de estado de utilización no distingue por sí solo terreno preparado, sembrado y sin preparar. |
-| Emesis | Sin módulo de áreas publicado en el remoto revisado | RF-04: distribución de superficies, validación de sus sumas y resúmenes por sección, lote y finca. Conciliar las hectáreas sembradas con las unidades de RF-05. |
+| Emesis | Rama `areas-rf04-Emesis` creada, todavía sin cambios respecto a `main` | RF-04: distribución de superficies, validación de sus sumas y resúmenes por sección, lote y finca. Conciliar las hectáreas sembradas con las unidades de RF-05. |
 | Jairo | Sin módulo de reportes publicado en el remoto revisado | RF-06, límites de solicitudes, verificación transversal de errores y pruebas finales del conjunto. Los códigos básicos de error ya existen, pero no equivalen a completar su módulo. |
 
 Los equipos deben integrar sus ramas a la rama de entrega, completar el diagrama global con áreas y preparar la documentación conjunta. Esta revisión no modifica `main` ni sustituye las partes asignadas a otros integrantes.
