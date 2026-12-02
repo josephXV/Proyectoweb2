@@ -1,0 +1,30 @@
+info:
+  name: 422 - Seccion supera area del lote
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/secciones
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "lote_id": {{lote_id}},
+        "codigo": "S-99",
+        "nombre": "Seccion gigante",
+        "area_total": 9999
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

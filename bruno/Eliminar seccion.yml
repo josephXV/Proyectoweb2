@@ -1,0 +1,21 @@
+info:
+  name: Eliminar seccion
+  type: http
+  seq: 26
+
+http:
+  method: DELETE
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

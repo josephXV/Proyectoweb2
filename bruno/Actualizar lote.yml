@@ -1,0 +1,28 @@
+info:
+  name: Actualizar lote
+  type: http
+  seq: 13
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/lotes/{{lote_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Lote Norte (renovado)",
+        "area_total": 45
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

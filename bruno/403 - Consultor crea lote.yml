@@ -1,0 +1,29 @@
+info:
+  name: 403 - Consultor crea lote
+  type: http
+  seq: 24
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas/1/lotes
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "codigo": "L-50",
+        "nombre": "Lote no autorizado",
+        "area_total": 1
+      }
+  auth:
+    type: bearer
+    token: "{{token_consultor}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

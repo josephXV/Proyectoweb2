@@ -1,0 +1,38 @@
+info:
+  name: Crear seccion
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/secciones
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "lote_id": {{lote_id}},
+        "codigo": "S-01",
+        "nombre": "Seccion 1",
+        "area_total": 12.5
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("seccion_id", res.body.id);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

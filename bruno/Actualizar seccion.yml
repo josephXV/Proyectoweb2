@@ -1,0 +1,28 @@
+info:
+  name: Actualizar seccion
+  type: http
+  seq: 18
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "estado_utilizacion": "en_uso",
+        "area_total": 15
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

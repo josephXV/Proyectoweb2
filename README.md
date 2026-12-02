@@ -9,7 +9,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 | Integrante | Módulo | Estado |
 |---|---|---|
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
-| Joseph González Bello | Lotes y secciones | Pendiente |
+| Joseph González Bello | Lotes y secciones | Listo |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
 | Franklin Castillo Umaña | Etapas productivas | Pendiente |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
@@ -97,6 +97,17 @@ Accept: application/json
 | POST | `/api/fincas` | Registrar finca | `gestionar-estructura` |
 | PUT/PATCH | `/api/fincas/{finca}` | Actualizar finca | `gestionar-estructura` |
 | DELETE | `/api/fincas/{finca}` | Eliminar lógicamente | `gestionar-estructura` |
+| POST | `/api/fincas/{finca}/lotes` | Registrar un lote en una finca | `gestionar-estructura` |
+| GET | `/api/lotes` | Listar lotes (filtros opcionales `?finca_id=` y `?estado=`) | `consultar` |
+| GET | `/api/lotes/{lote}` | Ver un lote (incluye la finca y la cantidad de secciones) | `consultar` |
+| PUT/PATCH | `/api/lotes/{lote}` | Actualizar lote | `gestionar-estructura` |
+| DELETE | `/api/lotes/{lote}` | Eliminar lote lógicamente | `gestionar-estructura` |
+| GET | `/api/lotes/{lote}/secciones` | Secciones de un lote | `consultar` |
+| POST | `/api/secciones` | Registrar sección (con `lote_id`) | `gestionar-estructura` |
+| GET | `/api/secciones` | Listar secciones (filtros opcionales `?lote_id=` y `?estado_utilizacion=`) | `consultar` |
+| GET | `/api/secciones/{seccion}` | Ver una sección (incluye su lote) | `consultar` |
+| PUT/PATCH | `/api/secciones/{seccion}` | Actualizar sección | `gestionar-estructura` |
+| DELETE | `/api/secciones/{seccion}` | Eliminar sección lógicamente | `gestionar-estructura` |
 
 ### Ejemplo: registrar una finca
 
@@ -113,6 +124,35 @@ Accept: application/json
 
 Responde `201 Created`. El estado inicial es `activa` y la fecha de registro se asigna automáticamente.
 
+### Ejemplo: registrar un lote
+
+`POST /api/fincas/1/lotes`
+
+```json
+{
+  "codigo": "L-01",
+  "nombre": "Lote Norte",
+  "area_total": 40
+}
+```
+
+Responde `201 Created` con el lote. La finca se toma de la URL y el estado inicial es `activo`.
+
+### Ejemplo: registrar una sección
+
+`POST /api/secciones`
+
+```json
+{
+  "lote_id": 1,
+  "codigo": "S-01",
+  "nombre": "Sección 1",
+  "area_total": 12.5
+}
+```
+
+Responde `201 Created`. El `estado_utilizacion` inicial es `sin_uso` y la fecha de registro se asigna automáticamente.
+
 ## Códigos de respuesta
 
 | Código | Significado |
@@ -122,6 +162,7 @@ Responde `201 Created`. El estado inicial es `activa` y la fecha de registro se 
 | 401 | Sin autenticación o credenciales incorrectas |
 | 403 | Autenticado, pero sin permiso |
 | 404 | Recurso no encontrado |
+| 409 | Conflicto (por ejemplo, eliminar un lote que todavía tiene secciones) |
 | 422 | Datos no válidos |
 
 ## Reglas de negocio implementadas
@@ -131,10 +172,58 @@ Responde `201 Created`. El estado inicial es `activa` y la fecha de registro se 
 - El estado de una finca es `activa` o `inactiva`.
 - Al eliminar una finca, se marca como `inactiva` y se aplica borrado lógico: deja de aparecer en las consultas, pero sigue en la base de datos.
 
+### Lotes y secciones
+
+- Un lote pertenece a una finca y una sección pertenece a un lote.
+- El código de un lote es único dentro de su finca, y el de una sección es único dentro de su lote (incluye los eliminados).
+- El área total debe ser mayor que cero.
+- La suma de las áreas de los lotes no puede superar el área total de la finca.
+- La suma de las áreas de las secciones no puede superar el área total del lote. Tampoco se puede reducir el área de un lote por debajo de la suma de sus secciones.
+- El estado de un lote es `activo` o `inactivo`. El estado de utilización de una sección es `sin_uso`, `en_uso` o `inactiva`.
+- No se puede registrar un lote en una finca eliminada (404) ni una sección en un lote eliminado (422).
+- Un lote no se cambia de finca ni una sección de lote: `finca_id` y `lote_id` no se aceptan al actualizar.
+- Al eliminar un lote o una sección se marca como inactivo y se aplica borrado lógico. Un lote con secciones activas no se puede eliminar (409): primero se eliminan sus secciones. El área de un registro eliminado queda libre.
+
 ## Pruebas con Bruno
 
 1. En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`.
 2. Ejecutar **Login**: el token se guarda automáticamente en `{{token}}`.
 3. Ejecutar las demás solicitudes.
 
+Para lotes y secciones, **Crear lote** y **Crear sección** guardan los identificadores en `{{lote_id}}` y `{{seccion_id}}`, que usan las demás solicitudes. Se incluyen casos de error 403, 404, 409 y 422.
+
 Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guarda en `{{token_consultor}}`), correr la solicitud **403 - Consultor crea finca** y volver a iniciar sesión como administrador.
+
+## Diagrama entidad-relación (lotes y secciones)
+
+```mermaid
+erDiagram
+    FINCAS ||--o{ LOTES : "tiene"
+    LOTES ||--o{ SECCIONES : "tiene"
+
+    LOTES {
+        bigint id PK
+        bigint finca_id FK
+        string codigo "único por finca"
+        string nombre
+        decimal area_total "hectáreas"
+        enum estado "activo | inactivo"
+        timestamp deleted_at "borrado lógico"
+    }
+    SECCIONES {
+        bigint id PK
+        bigint lote_id FK
+        string codigo "único por lote"
+        string nombre
+        decimal area_total "hectáreas"
+        enum estado_utilizacion "sin_uso | en_uso | inactiva"
+        date fecha_registro
+        timestamp deleted_at "borrado lógico"
+    }
+```
+
+## Pruebas automáticas
+
+```bash
+php artisan test
+```
