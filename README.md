@@ -252,6 +252,8 @@ Cada solicitud contiene una comprobación del código HTTP esperado. Las pruebas
 
 La revisión de requisitos, resultados de pruebas y pendientes del equipo está en `docs/revision-entrega.md`. Para estudiar el módulo, seguir el recorrido de rutas, validaciones, controladores, modelos y pruebas indicado en ese documento.
 
+El [guion de defensa de RF-05](docs/defensa-rf05.md) reúne el recorrido en Bruno, los resultados esperados y las decisiones del código que conviene explicar.
+
 ### Siguientes partes del aporte
 
 - Parte 2 implementada: unidades productivas vinculadas a las secciones de Joseph, con superficie y fecha de siembra. Ver `docs/unidades-productivas.md`. Queda pendiente conciliar esa superficie con la distribución de áreas de Emesis cuando se publique RF-04.

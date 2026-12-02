@@ -72,3 +72,5 @@ La estructura utiliza los conceptos de la guía: migraciones, claves foráneas, 
 La guía también enseña API Resources. El enunciado de Proyecto 01 no los exige expresamente; se conserva el formato JSON directo del repositorio para mantener la integración con los otros módulos. No se cambian las respuestas existentes solo por añadir una capa adicional.
 
 Las pruebas demuestran los comportamientos comprobados; la aprobación final depende además de integrar las áreas, los reportes y la defensa. El enunciado asigna 50 puntos a la defensa, por lo que conviene poder explicar las reglas y recorrer una siembra completa desde Bruno.
+
+El [guion de defensa de RF-05](defensa-rf05.md) propone una demostración de diez minutos con las solicitudes existentes de Bruno y los archivos que explican cada comportamiento.
