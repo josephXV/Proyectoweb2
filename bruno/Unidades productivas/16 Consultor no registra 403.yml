@@ -1,0 +1,34 @@
+info:
+  name: 16 Consultor no registra 403
+  type: http
+  seq: 17
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{seccion_up_id}}",
+        "codigo": "UP-05",
+        "nombre": "No autorizada",
+        "area_sembrada": 1,
+        "fecha_siembra": "2026-11-28"
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_consultor}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 403", function () {
+          expect(res.status).to.equal(403);
+        });

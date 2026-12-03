@@ -1,0 +1,34 @@
+info:
+  name: 10 Superficie cero 422
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{seccion_up_id}}",
+        "codigo": "UP-04",
+        "nombre": "Sin siembra",
+        "area_sembrada": 0,
+        "fecha_siembra": "2026-11-28"
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });

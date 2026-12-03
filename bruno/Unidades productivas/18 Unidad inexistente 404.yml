@@ -1,0 +1,22 @@
+info:
+  name: 18 Unidad inexistente 404
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/unidades-productivas/999999
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 404", function () {
+          expect(res.status).to.equal(404);
+        });
