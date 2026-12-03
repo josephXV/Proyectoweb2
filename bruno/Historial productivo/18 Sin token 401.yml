@@ -1,0 +1,19 @@
+info:
+  name: 18 Sin token 401
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/unidades-productivas/{{unidad_hist_id}}/historial
+  headers:
+    - name: Accept
+      value: application/json
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 401", function () {
+          expect(res.status).to.equal(401);
+        });

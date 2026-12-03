@@ -1,0 +1,33 @@
+info:
+  name: 14 Login consultor
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/login
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "consultor@pina.test",
+        "password": "password123"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          bru.setVar("token_up_consultor", res.body.token);
+        }
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });

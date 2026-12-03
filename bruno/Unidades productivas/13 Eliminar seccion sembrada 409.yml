@@ -1,0 +1,22 @@
+info:
+  name: 13 Eliminar seccion sembrada 409
+  type: http
+  seq: 14
+
+http:
+  method: DELETE
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_up_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 409", function () {
+          expect(res.status).to.equal(409);
+        });

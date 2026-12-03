@@ -8,10 +8,10 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 
 | Integrante | Módulo | Estado |
 |---|---|---|
-| Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
+| Diana Pamela Ramírez García | Autenticación, roles y fincas | Listo. Lotes por finca con `GET /api/lotes?finca_id=ID` |
 | Joseph González Bello | Lotes y secciones | Listo |
 | Emesis Mairena Sevilla | Áreas | Pendiente |
-| Franklin Castillo Umaña | Etapas productivas | Pendiente |
+| Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Integración con áreas pendiente |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
 ## Tecnologías
@@ -49,6 +49,7 @@ Preparar la aplicación:
 php artisan key:generate
 php artisan migrate
 php artisan db:seed --class=RolesSeeder
+php artisan db:seed --class=EtapasProductivasSeeder
 php artisan serve
 ```
 
@@ -108,6 +109,13 @@ Accept: application/json
 | GET | `/api/secciones/{seccion}` | Ver una sección (incluye su lote) | `consultar` |
 | PUT/PATCH | `/api/secciones/{seccion}` | Actualizar sección | `gestionar-estructura` |
 | DELETE | `/api/secciones/{seccion}` | Eliminar sección lógicamente | `gestionar-estructura` |
+
+### Etapas productivas
+
+- El [catálogo de etapas](docs/etapas-productivas.md) explica cómo registrar, consultar y editar las fases del cultivo.
+- Las [consultas por etapa](docs/consultas-por-etapa.md) muestran las secciones, unidades y hectáreas en producción.
+- Las [unidades productivas](docs/unidades-productivas.md) registran las superficies sembradas con su fecha de siembra.
+- El [historial productivo](docs/historial-productivo.md) documenta cómo asignar o cambiar una etapa y consultar el estado vigente y el historial por unidad o sección.
 
 ### Ejemplo: registrar una finca
 
@@ -193,6 +201,8 @@ Responde `201 Created`. El `estado_utilizacion` inicial es `sin_uso` y la fecha 
 Para lotes y secciones, **Crear lote** y **Crear sección** guardan los identificadores en `{{lote_id}}` y `{{seccion_id}}`, que usan las demás solicitudes. Se incluyen casos de error 403, 404, 409 y 422.
 
 Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guarda en `{{token_consultor}}`), correr la solicitud **403 - Consultor crea finca** y volver a iniciar sesión como administrador.
+
+Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo** y **Consultas por etapa** se ejecutan por separado desde su solicitud de login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
 
 ## Diagrama entidad-relación (lotes y secciones)
 

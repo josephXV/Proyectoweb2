@@ -1,0 +1,22 @@
+info:
+  name: 18 Etapa inexistente 404
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/etapas-productivas/999999/secciones
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_consulta_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 404", function () {
+          expect(res.status).to.equal(404);
+        });

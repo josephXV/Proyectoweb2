@@ -1,0 +1,30 @@
+info:
+  name: 12 Reducir seccion sembrada 422
+  type: http
+  seq: 13
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_up_id}}
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_total": 5
+      }
+  auth:
+    type: bearer
+    token: "{{token_up_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });

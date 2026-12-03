@@ -1,0 +1,41 @@
+info:
+  name: 01 Crear finca
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Finca consultas",
+        "codigo": "{{codigo_consulta_finca}}",
+        "ubicacion": "Pital",
+        "area_total": 100
+      }
+  auth:
+    type: bearer
+    token: "{{token_consulta_admin}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("codigo_consulta_finca", "FC-" + Date.now());
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("finca_consulta_id", res.body.id);
+        }
+    - type: tests
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });
