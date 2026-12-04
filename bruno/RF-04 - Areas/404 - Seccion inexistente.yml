@@ -1,0 +1,29 @@
+info:
+  name: 404 - Seccion inexistente
+  type: http
+  seq: 15
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/secciones/99999/areas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Devuelve 404 para una seccion inexistente", function () {
+          expect(res.status).to.equal(404);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

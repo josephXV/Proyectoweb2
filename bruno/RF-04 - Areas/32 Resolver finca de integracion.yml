@@ -1,0 +1,37 @@
+info:
+  name: 32 Resolver finca de integracion RF04
+  type: http
+  seq: 32
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/fincas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const finca = res.body.find((item) => item.codigo === "RF04-INT-FINCA");
+        if (finca) {
+          bru.setVar("rf04_finca_id", finca.id);
+        }
+    - type: tests
+      code: |-
+        test("Encuentra la finca activa de integracion", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.be.an("array");
+          expect(res.body.find((item) => item.codigo === "RF04-INT-FINCA")).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

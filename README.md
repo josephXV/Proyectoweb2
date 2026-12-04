@@ -10,7 +10,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 |---|---|---|
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | Listo. Lotes por finca con `GET /api/lotes?finca_id=ID` |
 | Joseph González Bello | Lotes y secciones | Listo |
-| Emesis Mairena Sevilla | Áreas | Pendiente |
+| Emesis Mairena Sevilla | Áreas | RF-04 implementado e integrado; validación inversa en RF-05 pendiente de Franklin |
 | Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Integración con áreas pendiente |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
@@ -109,9 +109,19 @@ Accept: application/json
 | GET | `/api/secciones/{seccion}` | Ver una sección (incluye su lote) | `consultar` |
 | PUT/PATCH | `/api/secciones/{seccion}` | Actualizar sección | `gestionar-estructura` |
 | DELETE | `/api/secciones/{seccion}` | Eliminar sección lógicamente | `gestionar-estructura` |
+| GET | `/api/secciones/{seccion}/areas` | Consultar distribución completa (`AreaController@show`) | `consultar` |
+| GET | `/api/secciones/{seccion}/areas/sin-preparar` | Consultar área sin preparar (`AreaController@sinPreparar`) | `consultar` |
+| GET | `/api/secciones/{seccion}/areas/preparada` | Consultar área preparada (`AreaController@preparada`) | `consultar` |
+| GET | `/api/secciones/{seccion}/areas/sembrada` | Consultar área sembrada (`AreaController@sembrada`) | `consultar` |
+| GET | `/api/secciones/{seccion}/areas/disponible` | Consultar área disponible (`AreaController@disponible`) | `consultar` |
+| GET | `/api/lotes/{lote}/areas` | Consultar resumen de áreas del lote (`AreaController@porLote`) | `consultar` |
+| GET | `/api/fincas/{finca}/areas` | Consultar resumen de áreas de la finca (`AreaController@porFinca`) | `consultar` |
+| GET | `/api/secciones/condicion/{condicion}` | Listar secciones por condición (`AreaController@porCondicion`) | `consultar` |
+| PATCH | `/api/secciones/{seccion}/areas` | Registrar o actualizar parcialmente la distribución (`AreaController@update`) | `gestionar-produccion` |
 
 ### Etapas productivas
 
+- El [documento técnico individual de RF-04](docs/rf04-gestion-areas.md) describe sus endpoints, arquitectura, reglas de negocio e integración.
 - El [catálogo de etapas](docs/etapas-productivas.md) explica cómo registrar, consultar y editar las fases del cultivo.
 - Las [consultas por etapa](docs/consultas-por-etapa.md) muestran las secciones, unidades y hectáreas en producción.
 - Las [unidades productivas](docs/unidades-productivas.md) registran las superficies sembradas con su fecha de siembra.
@@ -161,6 +171,65 @@ Responde `201 Created` con el lote. La finca se toma de la URL y el estado inici
 
 Responde `201 Created`. El `estado_utilizacion` inicial es `sin_uso` y la fecha de registro se asigna automáticamente.
 
+### Ejemplo: actualizar parcialmente la distribución de áreas
+
+`PATCH /api/secciones/1/areas`
+
+Requiere `Authorization: Bearer <token>` de un usuario con permiso `gestionar-produccion`.
+
+```json
+{
+  "area_preparada": 2.5
+}
+```
+
+Responde `200 OK`. En el escenario de pruebas, los campos omitidos conservan sus valores:
+
+```json
+{
+  "message": "Distribución de áreas actualizada correctamente.",
+  "data": {
+    "seccion_id": 1,
+    "codigo": "S-01",
+    "nombre": "Sección 1",
+    "area_total": 12.5,
+    "area_sin_preparar": 3,
+    "area_preparada": 2.5,
+    "area_sembrada": 5,
+    "area_disponible": 2,
+    "total_distribuido": 12.5,
+    "area_sin_clasificar": 0,
+    "distribucion_registrada": true,
+    "unidad_medida": "hectareas"
+  }
+}
+```
+
+### Ejemplo: consultar la distribución de áreas
+
+`GET /api/secciones/1/areas`
+
+Requiere autenticación y permiso `consultar`. Después de la actualización anterior responde `200 OK` con la distribución:
+
+```json
+{
+  "data": {
+    "seccion_id": 1,
+    "codigo": "S-01",
+    "nombre": "Sección 1",
+    "area_total": 12.5,
+    "area_sin_preparar": 3,
+    "area_preparada": 2.5,
+    "area_sembrada": 5,
+    "area_disponible": 2,
+    "total_distribuido": 12.5,
+    "area_sin_clasificar": 0,
+    "distribucion_registrada": true,
+    "unidad_medida": "hectareas"
+  }
+}
+```
+
 ## Códigos de respuesta
 
 | Código | Significado |
@@ -193,6 +262,20 @@ Responde `201 Created`. El `estado_utilizacion` inicial es `sin_uso` y la fecha 
 - Un lote no se cambia de finca ni una sección de lote: `finca_id` y `lote_id` no se aceptan al actualizar.
 - Al eliminar un lote o una sección se marca como inactivo y se aplica borrado lógico. Un lote con secciones activas no se puede eliminar (409): primero se eliminan sus secciones. El área de un registro eliminado queda libre.
 
+### Áreas (RF-04)
+
+- RF-04 expone nueve endpoints: actualización parcial, cinco consultas directas por sección, resúmenes por lote y finca, y consulta por condición; están enumerados en la tabla de endpoints.
+- La tabla `areas` es la única fuente de almacenamiento de la distribución. Cada sección tiene como máximo una fila: `Seccion::area` es una relación uno a uno y `areas.seccion_id` es una clave foránea con restricción `UNIQUE`.
+- Las columnas `area_sin_preparar`, `area_preparada`, `area_sembrada` y `area_disponible` ya no se almacenan en `secciones`; la migración `2026_12_04_110000_remove_distribucion_areas_from_secciones_table` las elimina para evitar duplicar la distribución. `secciones.area_total` se conserva.
+- Las cuatro superficies aceptan valores numéricos no negativos, con máximo de dos decimales y hasta `99999999.99` hectáreas por campo. Cada columna se almacena como `DECIMAL(10,2)`.
+- La actualización es parcial: los campos omitidos conservan el valor guardado; si todavía no existe una distribución, los campos omitidos comienzan en cero. Una solicitud vacía no se acepta.
+- La suma de las cuatro superficies no puede superar `area_total` de la sección. La comparación usa centésimas para mantener la precisión decimal.
+- La superficie resultante de `area_sembrada` no puede ser menor que la suma de `area_sembrada` de las unidades productivas con `estado = activa` de esa sección. La validación también aplica cuando un PATCH omite `area_sembrada`, conserva su valor previo y responde 422 asociado a ese campo si no alcanza la suma activa.
+- La interpretación de `area_disponible` frente a `area_sin_preparar` no se redefine aquí; la implementación las trata como categorías separadas para validar la suma y queda pendiente confirmar su significado con el equipo.
+- Todas las rutas RF-04 requieren `auth:sanctum`. Administradores y operarios pueden actualizar con `gestionar-produccion`; consultores y los demás usuarios con `consultar` pueden leer. Los usuarios no autenticados reciben 401 y los autenticados sin permiso, 403.
+- Las cinco consultas directas por sección y el PATCH responden 404 si la sección, su lote o su finca fueron eliminados lógicamente. La consulta por condición excluye secciones cuyos padres fueron eliminados. Los resúmenes por lote y finca conservan la exclusión de descendientes eliminados.
+- Al reducir `secciones.area_total`, el controlador de secciones comprueba la distribución guardada en `areas` y la superficie de unidades productivas activas; esta regla es distinta de la validación del PATCH de áreas.
+
 ## Pruebas con Bruno
 
 1. En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`.
@@ -205,36 +288,125 @@ Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guard
 
 Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo** y **Consultas por etapa** se ejecutan por separado desde su solicitud de login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
 
-## Diagrama entidad-relación (lotes y secciones)
+### Colección Bruno del RF-04
+
+1. Iniciar el servidor local con `php artisan serve` y abrir la colección desde [bruno/](bruno/); después, seleccionar la carpeta [RF-04 - Areas/](<bruno/RF-04 - Areas>).
+2. Ejecutar [Login operario.yml](<bruno/RF-04 - Areas/Login operario.yml>) para guardar el token dinámico en `{{token_operario}}`. El login consultor de la colección obtiene `{{token_consultor}}` de la misma manera.
+3. Las solicitudes de los nueve endpoints RF-04 y los casos básicos siguen usando el escenario de demostración con identificadores `1` para sección, lote y finca. Requieren que existan recursos activos y una distribución compatible con el cuerpo enviado.
+4. Para la integración repetible con RF-05, ejecutar en este orden: [00 Login administrador integracion.yml](<bruno/RF-04 - Areas/00 Login administrador integracion.yml>); solicitudes 31 a 39 para crear o resolver por código reservado y normalizar la finca, lote y sección; [Login operario.yml](<bruno/RF-04 - Areas/Login operario.yml>); luego las solicitudes 40 a 45: preparar la distribución, registrar/reconocer la unidad, consultarla, probar el rechazo 422, aceptar la igualdad y restaurar el área sembrada.
+5. Las solicitudes de preparación usan `{{token_admin_rf04}}` para la estructura y `{{token_operario}}` para la producción. Guardan los IDs activos en `{{rf04_finca_id}}`, `{{rf04_lote_id}}` y `{{rf04_seccion_id}}`, encontrados mediante códigos únicos reservados `RF04-INT-FINCA`, `RF04-INT-LOTE` y `RF04-INT-SECC`; no fijan IDs ni modifican la sección 1.
+6. La preparación es repetible: los POST aceptan 201 al crear o 422 únicamente cuando el error corresponde al código duplicado; a continuación, los GET resuelven el recurso existente y guardan su ID. La finca y el lote se normalizan a activos; la sección se normaliza a 12.50 ha y en uso. Si la fixture fue eliminada lógicamente, no se puede resolver por las consultas activas: use códigos nuevos para una fixture distinta, sin restaurar ni alterar datos manualmente.
+7. El recorrido deja una distribución inicial de 3, 2.50, 5 y 2 ha en la sección RF-04 de 12.50 ha. Registra la unidad activa `RF04-UP-ACTIVA` de 0.50 ha; una consulta comprueba que es la única unidad activa de esa sección. Después se rechaza 0.49 ha (422), se acepta 0.50 ha (200) y se restaura `area_sembrada` a 5 ha.
+8. No registre otras unidades activas en esa sección reservada: la API no ofrece una operación de limpieza de unidades para reiniciar el escenario. El código duplicado evita nuevas filas en ejecuciones repetidas. Las solicitudes sin token y con token inválido son casos negativos intencionales; los tokens se obtienen mediante login y no se guardan en la colección.
+
+La colección RF-04 contiene 40 solicitudes HTTP, incluidos los pasos reutilizables para preparar la fixture de integración. Las aserciones verifican códigos HTTP y contenido de respuesta en las consultas, validaciones y recorridos de autorización.
+
+## Diagrama entidad-relación integrado
 
 ```mermaid
 erDiagram
     FINCAS ||--o{ LOTES : "tiene"
     LOTES ||--o{ SECCIONES : "tiene"
+    SECCIONES ||--o| AREAS : "distribuye"
+    SECCIONES ||--o{ UNIDADES_PRODUCTIVAS : "registra"
+    UNIDADES_PRODUCTIVAS ||--o{ HISTORIAL_ETAPAS : "mantiene"
+    ETAPAS_PRODUCTIVAS ||--o{ HISTORIAL_ETAPAS : "clasifica"
+
+    FINCAS {
+        bigint id PK
+        string nombre "varchar(100)"
+        string codigo UK "varchar(20)"
+        string ubicacion
+        decimal area_total "DECIMAL(10,2), hectareas"
+        enum estado "activa | inactiva"
+        date fecha_registro
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at "borrado logico"
+    }
 
     LOTES {
         bigint id PK
         bigint finca_id FK
-        string codigo "único por finca"
-        string nombre
-        decimal area_total "hectáreas"
+        string codigo "UNIQUE(finca_id, codigo)"
+        string nombre "varchar(100)"
+        decimal area_total "DECIMAL(10,2), hectareas"
         enum estado "activo | inactivo"
+        timestamp created_at
+        timestamp updated_at
         timestamp deleted_at "borrado lógico"
     }
     SECCIONES {
         bigint id PK
         bigint lote_id FK
-        string codigo "único por lote"
-        string nombre
-        decimal area_total "hectáreas"
+        string codigo "UNIQUE(lote_id, codigo)"
+        string nombre "varchar(100)"
+        decimal area_total "DECIMAL(10,2), hectareas"
         enum estado_utilizacion "sin_uso | en_uso | inactiva"
         date fecha_registro
+        timestamp created_at
+        timestamp updated_at
         timestamp deleted_at "borrado lógico"
     }
+    AREAS {
+        bigint id PK
+        bigint seccion_id FK "UNIQUE; referencia secciones.id"
+        decimal area_sin_preparar "DECIMAL(10,2), default 0"
+        decimal area_preparada "DECIMAL(10,2), default 0"
+        decimal area_sembrada "DECIMAL(10,2), default 0"
+        decimal area_disponible "DECIMAL(10,2), default 0"
+        timestamp created_at
+        timestamp updated_at
+    }
+    UNIDADES_PRODUCTIVAS {
+        bigint id PK
+        bigint seccion_id FK
+        string codigo "UNIQUE(seccion_id, codigo)"
+        string nombre "varchar(100)"
+        decimal area_sembrada "DECIMAL(10,2)"
+        date fecha_siembra
+        text observaciones "nullable"
+        enum estado "activa | inactiva"
+        timestamp created_at
+        timestamp updated_at
+    }
+    ETAPAS_PRODUCTIVAS {
+        bigint id PK
+        string nombre UK "varchar(100)"
+        text descripcion "nullable"
+        smallint orden "unsigned"
+        enum estado "activa | inactiva"
+        timestamp created_at
+        timestamp updated_at
+    }
+    HISTORIAL_ETAPAS {
+        bigint id PK
+        bigint unidad_productiva_id FK "restrict on delete"
+        bigint etapa_productiva_id FK "restrict on delete"
+        date fecha_inicio
+        date fecha_fin "nullable"
+        text observaciones "nullable"
+        enum estado "activa | finalizada"
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
+
+`areas.seccion_id` es clave foránea y tiene restricción `UNIQUE`, por lo que existe como máximo una fila de áreas por sección. La tabla `areas` no tiene borrado lógico y es la única fuente de las cuatro superficies; `secciones` conserva únicamente su área total. Los códigos de lotes y secciones son únicos dentro de su padre. `historial_etapas` permite varias filas finalizadas, pero tiene un índice único parcial de SQLite que permite como máximo una etapa con estado `activa` por unidad productiva. Las cardinalidades reflejan las claves foráneas de las migraciones.
+
+## Dependencias de integración pendientes
+
+- **Migración de distribución:** `2026_12_04_110000_remove_distribucion_areas_from_secciones_table` elimina las cuatro columnas duplicadas y no copia sus valores a `areas`. Antes de aplicarla en una base que ya tenga valores no cero en esas columnas, hay que conciliarlos con la tabla `areas`.
+- **RF-04/RF-05:** RF-04 ya impide reducir `area_sembrada` por debajo de la suma de unidades activas de la sección. Sigue pendiente coordinar la validación inversa en RF-05: `UnidadProductivaController@store` todavía compara las nuevas unidades con `secciones.area_total`, no con `areas.area_sembrada`. Franklin ya fue notificado; no se presenta esa parte como resuelta.
+- **Fincas:** Los hallazgos de integración relacionados con la reducción del área total de una finca frente a sus lotes y con fincas eliminadas lógicamente se comunicaron a Diana. No se presentan aquí como corregidos por RF-04.
 
 ## Pruebas automáticas
 
 ```bash
+php artisan test tests/Feature/AreaAuthorizationTest.php tests/Feature/AreaResourceQueriesTest.php tests/Feature/AreaProductionIntegrationTest.php
 php artisan test
 ```
+
+Las tres pruebas Feature propias de RF-04 cubren autorización, consultas de recursos e integración con RF-05. `phpunit.xml` usa SQLite en memoria y `RefreshDatabase`.
+
+Última ejecución verificada de la suite completa integrada: **98 pruebas aprobadas, 561 aserciones, 4.79 segundos**.

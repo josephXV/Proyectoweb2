@@ -1,0 +1,40 @@
+info:
+  name: 39 Normalizar seccion de integracion RF04
+  type: http
+  seq: 39
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_total": 12.5,
+        "estado_utilizacion": "en_uso"
+      }
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Seccion normalizada HTTP 200 y en uso", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.codigo).to.equal("RF04-INT-SECC");
+          expect(res.body.estado_utilizacion).to.equal("en_uso");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,45 @@
+info:
+  name: 40 Preparar distribucion de integracion RF04
+  type: http
+  seq: 40
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/areas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_sin_preparar": 3,
+        "area_preparada": 2.5,
+        "area_sembrada": 5,
+        "area_disponible": 2
+      }
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Distribucion inicial de integracion HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data.area_total).to.equal(12.5);
+          expect(res.body.data.area_sin_preparar).to.equal(3);
+          expect(res.body.data.area_preparada).to.equal(2.5);
+          expect(res.body.data.area_sembrada).to.equal(5);
+          expect(res.body.data.area_disponible).to.equal(2);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

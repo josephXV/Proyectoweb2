@@ -1,0 +1,31 @@
+info:
+  name: Area sembrada
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/secciones/1/areas/sembrada
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Consulta el area sembrada con HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data.condicion).to.equal("sembrada");
+          expect(res.body.data.area_sembrada).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

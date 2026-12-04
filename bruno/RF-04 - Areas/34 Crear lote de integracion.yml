@@ -1,0 +1,45 @@
+info:
+  name: 34 Crear lote de integracion RF04
+  type: http
+  seq: 34
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas/{{rf04_finca_id}}/lotes
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "codigo": "RF04-INT-LOTE",
+        "nombre": "Lote integracion RF04",
+        "area_total": 20
+      }
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Crea el lote o reconoce solamente el codigo duplicado", function () {
+          if (res.status === 201) {
+            expect(res.body.codigo).to.equal("RF04-INT-LOTE");
+            expect(res.body.finca_id).to.equal(Number(bru.getVar("rf04_finca_id")));
+          } else {
+            expect(res.status).to.equal(422);
+            expect(res.body.errors).to.have.property("codigo");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

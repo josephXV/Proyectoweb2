@@ -1,0 +1,32 @@
+info:
+  name: Secciones por condicion
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/secciones/condicion/sembrada
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Consulta secciones por condicion con HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.condicion).to.equal("sembrada");
+          expect(res.body.data).to.be.an("array");
+          expect(res.body.total_secciones).to.equal(res.body.data.length);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,38 @@
+info:
+  name: 403 - Consultor modifica areas
+  type: http
+  seq: 18
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/1/areas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+          "area_preparada": 2.5
+      }
+  auth:
+    type: bearer
+    token: "{{token_consultor}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Impide al consultor modificar areas", function () {
+          expect(res.status).to.equal(403);
+          expect(res.body).to.have.property("message");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

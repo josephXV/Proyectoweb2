@@ -1,0 +1,30 @@
+info:
+  name: 422 - Condicion invalida
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/secciones/condicion/invalida
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Rechaza una condicion invalida y enumera las validas", function () {
+          expect(res.status).to.equal(422);
+          expect(res.body.condiciones_validas).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,40 @@
+info:
+  name: 200 - Area sembrada igual a unidades activas
+  type: http
+  seq: 44
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/areas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_sembrada": 0.5
+      }
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Acepta la superficie igual a la suma activa", function () {
+          expect(res.body.data.area_sembrada).to.equal(0.5);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

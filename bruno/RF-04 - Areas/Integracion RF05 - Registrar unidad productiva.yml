@@ -1,0 +1,48 @@
+info:
+  name: Integracion RF05 - Registrar unidad productiva
+  type: http
+  seq: 41
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{rf04_seccion_id}}",
+        "codigo": "RF04-UP-ACTIVA",
+        "nombre": "Unidad de integracion RF04",
+        "area_sembrada": 0.5,
+        "fecha_siembra": "2026-01-01"
+      }
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Crea la unidad o reconoce el codigo ya registrado", function () {
+          if (res.status === 201) {
+            expect(res.body.seccion_id).to.equal(Number(bru.getVar("rf04_seccion_id")));
+            expect(res.body.codigo).to.equal("RF04-UP-ACTIVA");
+            expect(res.body.area_sembrada).to.equal("0.50");
+          } else {
+            expect(res.status).to.equal(422);
+            expect(res.body.errors).to.have.property("codigo");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

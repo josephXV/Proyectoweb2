@@ -1,0 +1,43 @@
+info:
+  name: Login operario
+  type: http
+  seq: 22
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/login
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+          "email": "operario@pina.test",
+          "password": "password123"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+            const body = res.getBody();
+            bru.setVar("token_operario", body.token);
+        }
+    - type: tests
+      code: |-
+        test("Login de operario HTTP 200 y token", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.token).to.be.a("string").and.not.empty;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
