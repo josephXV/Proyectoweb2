@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Finca;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class FincaController extends Controller
 {
@@ -29,13 +30,31 @@ class FincaController extends Controller
 
     public function update(Request $request, Finca $finca)
     {
-        $finca->update($request->validate($this->reglas($finca)));
+        $datos = $request->validate($this->reglas($finca));
+
+        if (array_key_exists('area_total', $datos)) {
+            $areaLotes = round((float) $finca->lotes()->sum('area_total'), 2);
+
+            if (round((float) $datos['area_total'], 2) < $areaLotes) {
+                throw ValidationException::withMessages([
+                    'area_total' => ["El área de la finca no puede ser menor que la suma de sus lotes ($areaLotes ha)."],
+                ]);
+            }
+        }
+
+        $finca->update($datos);
 
         return $finca;
     }
 
     public function destroy(Finca $finca)
     {
+        if ($finca->lotes()->exists()) {
+            return response()->json([
+                'message' => 'La finca tiene lotes asociados; elimínelos primero.',
+            ], 409);
+        }
+
         $finca->update(['estado' => 'inactiva']);
         $finca->delete();
 
