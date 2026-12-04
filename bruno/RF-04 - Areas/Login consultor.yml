@@ -18,7 +18,6 @@ http:
           "email": "consultor@pina.test",
           "password": "password123"
       }
-  auth: none
 
 runtime:
   scripts:

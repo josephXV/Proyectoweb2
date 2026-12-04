@@ -28,9 +28,10 @@ class UnidadProductivaTest extends TestCase
         ]);
         $lote = $finca->lotes()->create(['codigo' => 'L-UP', 'nombre' => 'Lote', 'area_total' => 40]);
         $this->seccion = $lote->secciones()->create([
-            'codigo' => 'S-UP', 'nombre' => 'Sección', 'area_total' => 10,
+            'codigo' => 'S-UP', 'nombre' => 'Sección', 'area_total' => 12.5,
             'fecha_registro' => today()->toDateString(),
         ]);
+        $this->seccion->area()->create(['area_sembrada' => 5]);
     }
 
     private function autenticar(string $rol = 'administrador'): void
@@ -81,9 +82,9 @@ class UnidadProductivaTest extends TestCase
     public function test_admite_dos_superficies_con_fechas_distintas_hasta_el_limite(): void
     {
         $this->autenticar();
-        $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => 4]))->assertCreated();
+        $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => 3.25]))->assertCreated();
         $this->postJson('/api/unidades-productivas', $this->datos([
-            'codigo' => 'UP-02', 'area_sembrada' => 6, 'fecha_siembra' => today()->subDays(10)->toDateString(),
+            'codigo' => 'UP-02', 'area_sembrada' => 1.75, 'fecha_siembra' => today()->subDays(10)->toDateString(),
         ]))->assertCreated();
 
         $this->getJson("/api/unidades-productivas?seccion_id={$this->seccion->id}")
@@ -91,19 +92,53 @@ class UnidadProductivaTest extends TestCase
         $this->assertDatabaseCount('unidades_productivas', 2);
     }
 
-    public function test_rechaza_exceso_de_superficie_sin_guardar_la_unidad(): void
+    public function test_rechaza_superar_el_area_sembrada_aunque_quede_area_total(): void
     {
         $this->autenticar();
-        $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => 7]))->assertCreated();
-        $this->postJson('/api/unidades-productivas', $this->datos(['codigo' => 'UP-02', 'area_sembrada' => 3.01]))
+        $this->postJson('/api/unidades-productivas', $this->datos())->assertCreated();
+        $this->postJson('/api/unidades-productivas', $this->datos(['codigo' => 'UP-02', 'area_sembrada' => 1.76]))
             ->assertUnprocessable()->assertJsonValidationErrors('area_sembrada');
         $this->assertDatabaseCount('unidades_productivas', 1);
+        $this->assertDatabaseHas('areas', ['seccion_id' => $this->seccion->id, 'area_sembrada' => 5]);
+    }
+
+    public function test_rechaza_una_unidad_si_la_seccion_no_tiene_area_sembrada_registrada(): void
+    {
+        $this->autenticar();
+        $this->seccion->area()->delete();
+
+        $this->postJson('/api/unidades-productivas', $this->datos())
+            ->assertUnprocessable()->assertJsonValidationErrors('area_sembrada');
+
+        $this->patchJson("/api/secciones/{$this->seccion->id}/areas", ['area_preparada' => 5])->assertOk();
+        $this->postJson('/api/unidades-productivas', $this->datos())
+            ->assertUnprocessable()->assertJsonValidationErrors('area_sembrada');
+
+        $this->assertDatabaseCount('unidades_productivas', 0);
+        $this->assertDatabaseHas('secciones', ['id' => $this->seccion->id, 'estado_utilizacion' => 'sin_uso']);
+    }
+
+    public function test_registro_y_reduccion_respetan_la_misma_superficie_sembrada(): void
+    {
+        $this->autenticar();
+        $rutaAreas = "/api/secciones/{$this->seccion->id}/areas";
+
+        $this->patchJson($rutaAreas, ['area_sembrada' => 5.5])->assertOk();
+        $unidadId = $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => 5.5]))
+            ->assertCreated()->json('id');
+        $this->patchJson($rutaAreas, ['area_sembrada' => 5.49])
+            ->assertUnprocessable()->assertJsonValidationErrors('area_sembrada');
+
+        UnidadProductiva::findOrFail($unidadId)->update(['estado' => 'inactiva']);
+        $this->patchJson($rutaAreas, ['area_sembrada' => 5])->assertOk();
+        $this->postJson('/api/unidades-productivas', $this->datos(['codigo' => 'UP-02', 'area_sembrada' => 5]))
+            ->assertCreated();
     }
 
     public function test_no_hay_desbordamiento_por_redondeo_decimal(): void
     {
         $this->autenticar();
-        $this->seccion->update(['area_total' => 0.30]);
+        $this->seccion->area()->update(['area_sembrada' => 0.30]);
         $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => '0.10']))->assertCreated();
         $this->postJson('/api/unidades-productivas', $this->datos(['codigo' => 'UP-02', 'area_sembrada' => '0.20']))->assertCreated();
         $this->postJson('/api/unidades-productivas', $this->datos(['codigo' => 'UP-03', 'area_sembrada' => '0.01']))
@@ -143,6 +178,7 @@ class UnidadProductivaTest extends TestCase
         $otra = $this->seccion->replicate();
         $otra->codigo = 'S-OTRA';
         $otra->save();
+        $otra->area()->create(['area_sembrada' => 3.25]);
         $this->postJson('/api/unidades-productivas', $this->datos(['seccion_id' => $otra->id]))->assertCreated();
 
         $this->getJson("/api/unidades-productivas?seccion_id={$otra->id}")
@@ -205,10 +241,10 @@ class UnidadProductivaTest extends TestCase
     public function test_no_se_puede_reducir_seccion_por_debajo_de_sus_unidades(): void
     {
         $this->autenticar();
-        $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => 7]))->assertCreated();
-        $this->patchJson("/api/secciones/{$this->seccion->id}", ['area_total' => 6.99])
+        $this->postJson('/api/unidades-productivas', $this->datos(['area_sembrada' => 5]))->assertCreated();
+        $this->patchJson("/api/secciones/{$this->seccion->id}", ['area_total' => 4.99])
             ->assertUnprocessable()->assertJsonValidationErrors('area_total');
-        $this->patchJson("/api/secciones/{$this->seccion->id}", ['area_total' => 7])->assertOk();
+        $this->patchJson("/api/secciones/{$this->seccion->id}", ['area_total' => 5])->assertOk();
     }
 
     public function test_no_se_elimina_ni_se_marca_sin_uso_una_seccion_sembrada(): void

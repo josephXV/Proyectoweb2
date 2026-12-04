@@ -276,7 +276,7 @@ La autorización no se resuelve otorgando `gestionar-estructura` al operario: el
 ## 8. Integración con RF-02, RF-03 y RF-05
 
 - **RF-02 y RF-03:** áreas pertenece a una sección; sus resúmenes usan las relaciones lote → secciones → área. La reducción del área total de una sección se contrasta con la distribución persistida por `Seccion::areaDistribuida()` y con la superficie de unidades activas.
-- **RF-05:** la validación inversa está implementada en RF-04: no se puede reducir `areas.area_sembrada` por debajo de la suma activa de unidades productivas. Sigue pendiente de Franklin la validación inversa al crear una unidad: el controlador actual compara las nuevas unidades con `secciones.area_total`, no con la superficie sembrada de `areas`. Por ello, RF-05 todavía puede aceptar una suma de unidades que exceda `area_sembrada`, siempre que no exceda `area_total`; esta dependencia no se presenta como resuelta.
+- **RF-05:** RF-04 impide reducir `areas.area_sembrada` por debajo de la suma de unidades activas. Al crear una unidad, RF-05 usa ese mismo valor sembrado como límite y devuelve 422 si se supera. Ambos cambios se hacen en transacciones que bloquean la sección.
 - **Distribución y estadísticas:** no se mantienen columnas duplicadas de categorías en `secciones`; los resúmenes de áreas leen las superficies de `areas`. El área total de una sección y la superficie sembrada de sus unidades son magnitudes distintas y no deben agregarse como si fueran superficies independientes.
 
 ## 9. Pruebas automatizadas y Bruno
@@ -295,6 +295,6 @@ Ejecutar toda la suite:
 php artisan test
 ```
 
-Verificación realizada para esta entrega: los tres archivos Feature de RF-04 aprobaron **19 pruebas y 101 aserciones**; la suite completa aprobó **98 pruebas y 561 aserciones en 4.79 segundos**. La colección Bruno fue revisada estáticamente, pero no ejecutada: el ejecutable `bru` no está disponible en este entorno.
+La [revisión de integración](revision-entrega.md#consumo-comprobado-con-bruno) registra las pruebas de Laravel y Bruno, incluidas las comprobaciones de áreas y el recorrido entre RF-04 y RF-05.
 
 La colección Bruno se abre desde `bruno/` y luego `RF-04 - Areas/`. Los logins obtienen los tokens durante la ejecución; no se deben pegar tokens fijos en los archivos. Para el flujo de integración RF-04/RF-05, seguir los pasos numerados de [Colección Bruno del RF-04 en README](../README.md#colección-bruno-del-rf-04): crear/resolver la fixture por código, normalizar estructura con administrador, preparar la distribución con operario, registrar una unidad de 0.50 ha, probar 422 para 0.49 ha, aceptar 0.50 ha y restaurar el área sembrada a 5 ha.

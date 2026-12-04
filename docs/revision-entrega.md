@@ -1,16 +1,16 @@
-# Revisión de RF-05 y preparación de la entrega
+# Revisión de integración y entrega
 
-Fecha de revisión: 3 de diciembre de 2026.
+Fecha de revisión: 4 de diciembre de 2026.
 
-El aporte se integra sobre las migraciones y la API de lotes y secciones publicadas en `main`. Se conserva `sin_uso` como estado inicial de las secciones.
+Revisión sobre `main` (`3da622a`) y el ajuste del límite sembrado de RF-05. El enunciado de Proyecto 01 pide cubrir RF-01 a RF-06, autenticación, permisos y limitación de solicitudes.
 
 ## Resultado del aporte de Franklin
 
 RF-05 tiene implementadas sus ocho operaciones: registrar y actualizar el catálogo, consultar etapas, asociarlas a unidades sembradas, cambiarlas, consultar etapa actual, conservar historial y listar secciones por etapa. La correspondencia de requisitos y rutas está en `docs/consultas-por-etapa.md`.
 
-También se verificaron las claves foráneas en las migraciones, relaciones Eloquent, validaciones, permisos, conservación del historial y sumas de superficies. La integración definitiva con RF-04 queda pendiente porque el módulo de áreas aún no se ha publicado.
+RF-05 usa `areas.area_sembrada` al crear unidades. RF-04 comprueba el límite inverso al reducir el área sembrada. Las pruebas cubren el límite exacto, el exceso de 0.01 ha, una sección sin área sembrada registrada y las unidades inactivas.
 
-La suite integrada de Laravel aprobó 76 pruebas con 440 comprobaciones. También se aplicaron las migraciones de RF-05 a una base con lotes y secciones de `main` y se comprobó que los datos existentes se conservaron.
+La suite integrada de Laravel aprobó 100 pruebas con 578 comprobaciones. Se aplicaron las migraciones a una base vacía y a una base anterior a RF-04 con una unidad y su historial. Las relaciones y los datos previos se conservaron. La distribución de las secciones anteriores debe cargarse con la superficie sembrada real.
 
 ## Consumo comprobado con Bruno
 
@@ -19,10 +19,13 @@ Se ejecutaron las solicitudes contra la API local con Bruno CLI 4.4.0, además d
 | Carpeta | Solicitudes aprobadas | Pruebas aprobadas |
 |---|---:|---:|
 | Etapas productivas | 14 | 14 |
-| Unidades productivas | 21 | 21 |
-| Historial productivo | 24 | 25 |
-| Consultas por etapa | 23 | 29 |
-| Total del aporte | 82 | 89 |
+| Unidades productivas | 22 | 22 |
+| Historial productivo | 25 | 26 |
+| Consultas por etapa | 24 | 30 |
+| RF-04 - Áreas | 40 | 45 |
+| Total con comprobaciones | 125 | 137 |
+
+La ejecución recursiva envió 152 solicitudes. Las 27 solicitudes en la raíz para autenticación, fincas, lotes y secciones no tienen comprobación automática de su respuesta. Varias dependen de identificadores fijos o de un login manual, por lo que deben revisarse por separado.
 
 Los códigos 401, 403, 404, 409 y 422 son resultados esperados de los casos de error, no solicitudes fallidas. Las pruebas están en bloques `type: tests`, de manera que Bruno las registra en su resumen. Las variables de token se expresan como cadenas YAML entre comillas.
 
@@ -41,12 +44,20 @@ Estas ejecuciones crean datos ficticios en la base local. No deben ejecutarse so
 
 | Responsable | Avance publicado | Pendiente de integración o entrega |
 |---|---|---|
-| Diana | Autenticación, roles y fincas | Prueba conjunta y revisión final del módulo al integrar todo el proyecto. Los lotes de una finca ya se consultan mediante `/api/lotes?finca_id=ID`. |
-| Joseph | Lotes y secciones, publicados en `main` | Conectar la consulta de áreas y los filtros por condición productiva con RF-04. El filtro actual de estado de utilización no distingue por sí solo terreno preparado, sembrado y sin preparar. |
-| Emesis | Rama `areas-rf04-Emesis` creada | RF-04: distribución de superficies, validación de sus sumas y resúmenes por sección, lote y finca. Conciliar las hectáreas sembradas con las unidades de RF-05. |
-| Jairo | Sin módulo de reportes publicado en el remoto revisado | RF-06, límites de solicitudes, verificación transversal de errores y pruebas finales del conjunto. Los códigos básicos de error ya existen, pero no equivalen a completar su módulo. |
+| Diana | RF-01, autenticación y permisos. Se confirmó el rechazo al reducir una finca por debajo de sus lotes (422) o eliminarla con lotes (409) | Coordinar la revisión de lotes cuyo padre fue eliminado con versiones anteriores. |
+| Joseph | RF-02 y RF-03 con el filtro por condición y la consulta de áreas de RF-04 | El alta de un lote todavía acepta 0.001 ha. Actualizar el área de un lote cuyo padre ya estaba eliminado devuelve 500. |
+| Emesis | RF-04, con validación de distribución y resumen por sección, lote y finca | Acordar la distinción entre área sin preparar y disponible. Se confirmó que la migración retira las columnas de distribución anteriores sin copiar los valores a `areas`. |
+| Franklin | RF-05 y ajuste del límite sembrado al registrar unidades | Llevar el ajuste a la versión de entrega y repetir la demostración integrada. |
+| Jairo | Los resúmenes de áreas y por etapa están disponibles para construir RF-06 | Publicar los reportes consolidados, el límite de solicitudes y sus pruebas. |
 
-Para la entrega del equipo queda completar el diagrama global con áreas y reunir la documentación de los módulos.
+## Rúbrica de entrega
+
+- **Código fuente y endpoints (30 puntos).** RF-01 a RF-05 están cubiertos. Faltan el resumen productivo de una finca y los reportes de áreas y producción consolidados de RF-06. El mecanismo de creación de la base está en las migraciones.
+- **Diagrama entidad-relación (10 puntos).** El README describe la estructura productiva con la tabla `areas`. Queda por incorporar las tablas de autenticación y permisos si se entrega un diagrama de toda la solución.
+- **Documentación de endpoints (5 puntos).** Hay documentación y ejemplos de los endpoints publicados. Agregar los contratos de RF-06 y la respuesta del límite de solicitudes.
+- **Bruno (2.5 puntos).** Las carpetas RF-04 y RF-05 tienen comprobaciones. Agregar preparación reproducible y comprobaciones a las solicitudes de la raíz y casos de los reportes.
+- **Documento técnico (2.5 puntos).** El README y las guías explican las reglas y relaciones actuales. Falta reunir las decisiones y reglas de RF-06 y aclarar cómo se distingue el terreno disponible del que está sin preparar.
+- **Defensa (50 puntos).** El guion de RF-05 está listo. La demostración grupal debe incluir la actualización de áreas, la siembra, el historial y los reportes cuando estén integrados.
 
 ## Recorrido recomendado para estudiar el código
 

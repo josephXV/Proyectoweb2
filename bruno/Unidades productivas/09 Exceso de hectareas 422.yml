@@ -1,7 +1,7 @@
 info:
   name: 09 Exceso de hectareas 422
   type: http
-  seq: 10
+  seq: 11
 
 http:
   method: POST
@@ -18,7 +18,7 @@ http:
         "seccion_id": "{{seccion_up_id}}",
         "codigo": "UP-03",
         "nombre": "Exceso",
-        "area_sembrada": 8,
+        "area_sembrada": 1.01,
         "fecha_siembra": "2026-11-28"
       }
   auth:
@@ -29,6 +29,7 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("HTTP 422", function () {
+        test("Rechaza 5.01 ha sobre 5 ha sembradas", function () {
           expect(res.status).to.equal(422);
+          expect(res.body.errors).to.have.property("area_sembrada");
         });

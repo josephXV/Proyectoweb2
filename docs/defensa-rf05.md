@@ -28,8 +28,9 @@ En **Historial productivo**, ejecutar `00` a `06`:
 
 1. Iniciar sesión como administrador.
 2. Crear la finca, el lote y la sección.
-3. Registrar una unidad sembrada de 3 hectáreas con fecha `2026-11-01`.
-4. Crear las dos etapas de prueba.
+3. Registrar 3 hectáreas sembradas en RF-04 con la solicitud `03b Registrar área sembrada`.
+4. Registrar una unidad sembrada de 3 hectáreas con fecha `2026-11-01`.
+5. Crear las dos etapas de prueba.
 
 Explicar que las etapas pertenecen al catálogo y se pueden reutilizar en distintas unidades. Crear una etapa no asigna automáticamente una superficie a producción. La unidad debe tener área positiva y pertenecer a una estructura activa.
 
@@ -78,9 +79,9 @@ Los casos con errores esperados también deben aprobar su comprobación en Bruno
 - **¿Dónde están las claves foráneas?** En las migraciones. Relacionan la unidad con su sección y cada registro de historial con su unidad y etapa. Las relaciones Eloquent permiten consultar esas asociaciones desde PHP.
 - **¿Por qué el historial tiene un modelo propio?** Cada asignación tiene fechas, observaciones y estado. Una unidad puede regresar a una etapa y debe conservar ambos registros.
 - **¿Qué relaciones se utilizan?** La sección tiene muchas unidades; la unidad pertenece a una sección y tiene muchos registros históricos. `etapaActual()` devuelve una sola asignación activa y cada registro pertenece a una etapa del catálogo.
-- **¿Cómo se limita la superficie?** Al crear una unidad se compara la suma de superficies activas con el área de la sección dentro de una transacción. También se impide reducir o eliminar una sección con superficie sembrada incompatible con el cambio.
+- **¿Cómo se limita la superficie?** Al crear una unidad se compara la suma de superficies activas con el área sembrada de RF-04 dentro de una transacción. RF-04 también impide reducirla por debajo de las unidades activas.
 - **¿Qué pasa al inactivar una etapa del catálogo?** Se impiden nuevas asignaciones, pero se conservan las asignaciones vigentes y el historial para no ocultar producción ya registrada.
 - **¿Cómo se verificó?** La [revisión de entrega](revision-entrega.md) describe las pruebas de Laravel y las cuatro colecciones de Bruno que comprueban el módulo.
-- **¿Qué falta integrar?** Conciliar la superficie sembrada con RF-04 cuando esté publicado y conectar las consultas con los reportes globales de RF-06. El resumen por etapa no sustituye el módulo completo de reportes.
+- **¿Qué falta integrar?** Los reportes globales de RF-06 pueden utilizar las consultas por etapa para distribuir superficies y la tabla de áreas para obtener el total sembrado.
 
 Para profundizar, seguir el recorrido de rutas, validaciones, controladores, modelos, migraciones y pruebas indicado en [Revisión de entrega](revision-entrega.md). Conviene practicar la demostración y explicar cada decisión con palabras propias.

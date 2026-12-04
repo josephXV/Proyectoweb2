@@ -44,6 +44,7 @@ class UnidadProductivaController extends Controller
         $datos = $request->validated();
 
         $unidad = DB::transaction(function () use ($datos): UnidadProductiva {
+            // Comparte el bloqueo de la sección con la actualización de áreas.
             $seccion = Seccion::query()->lockForUpdate()->findOrFail($datos['seccion_id']);
             $lote = $seccion->lote;
             $finca = $lote?->finca;
@@ -56,14 +57,13 @@ class UnidadProductivaController extends Controller
                 ]);
             }
 
-            /** Compara centésimas de hectárea para evitar diferencias de redondeo. */
             $ocupada = (int) round((float) $seccion->unidadesProductivas()->where('estado', 'activa')->sum('area_sembrada') * 100);
             $solicitada = (int) round((float) $datos['area_sembrada'] * 100);
-            $total = (int) round($seccion->area_total * 100);
+            $sembrada = (int) round((float) ($seccion->area()->value('area_sembrada') ?? 0) * 100);
 
-            if ($ocupada + $solicitada > $total) {
+            if ($ocupada + $solicitada > $sembrada) {
                 throw ValidationException::withMessages([
-                    'area_sembrada' => ['La suma de las unidades sembradas no puede superar el área total de la sección.'],
+                    'area_sembrada' => ['La suma de las unidades activas no puede superar el área sembrada registrada en la sección.'],
                 ]);
             }
 

@@ -1,0 +1,29 @@
+info:
+  name: 03b Registrar área sembrada
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_hist_id}}/areas
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_sembrada": 3
+      }
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Registra 3 ha sembradas", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data.area_sembrada).to.equal(3);
+        });

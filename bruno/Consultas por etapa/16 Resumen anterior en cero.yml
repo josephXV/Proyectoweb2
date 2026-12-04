@@ -1,7 +1,7 @@
 info:
   name: 16 Resumen anterior en cero
   type: http
-  seq: 17
+  seq: 18
 
 http:
   method: GET

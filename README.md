@@ -10,8 +10,8 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 |---|---|---|
 | Diana Pamela Ramírez García | Autenticación, roles y fincas | Listo. Lotes por finca con `GET /api/lotes?finca_id=ID` |
 | Joseph González Bello | Lotes y secciones | Listo |
-| Emesis Mairena Sevilla | Áreas | RF-04 implementado e integrado; validación inversa en RF-05 pendiente de Franklin |
-| Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Integración con áreas pendiente |
+| Emesis Mairena Sevilla | Áreas | RF-04 implementado e integrado con lotes, secciones y unidades sembradas |
+| Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Las unidades usan el límite de área sembrada de RF-04 |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
 ## Tecnologías
@@ -271,6 +271,7 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 - La actualización es parcial: los campos omitidos conservan el valor guardado; si todavía no existe una distribución, los campos omitidos comienzan en cero. Una solicitud vacía no se acepta.
 - La suma de las cuatro superficies no puede superar `area_total` de la sección. La comparación usa centésimas para mantener la precisión decimal.
 - La superficie resultante de `area_sembrada` no puede ser menor que la suma de `area_sembrada` de las unidades productivas con `estado = activa` de esa sección. La validación también aplica cuando un PATCH omite `area_sembrada`, conserva su valor previo y responde 422 asociado a ese campo si no alcanza la suma activa.
+- Al registrar una unidad, RF-05 suma las unidades activas y el área solicitada. El total debe caber en el área sembrada registrada por RF-04. Una sección sin distribución o con cero hectáreas sembradas devuelve 422 al intentar registrar una unidad.
 - La interpretación de `area_disponible` frente a `area_sin_preparar` no se redefine aquí; la implementación las trata como categorías separadas para validar la suma y queda pendiente confirmar su significado con el equipo.
 - Todas las rutas RF-04 requieren `auth:sanctum`. Administradores y operarios pueden actualizar con `gestionar-produccion`; consultores y los demás usuarios con `consultar` pueden leer. Los usuarios no autenticados reciben 401 y los autenticados sin permiso, 403.
 - Las cinco consultas directas por sección y el PATCH responden 404 si la sección, su lote o su finca fueron eliminados lógicamente. La consulta por condición excluye secciones cuyos padres fueron eliminados. Los resúmenes por lote y finca conservan la exclusión de descendientes eliminados.
@@ -397,8 +398,8 @@ erDiagram
 ## Dependencias de integración pendientes
 
 - **Migración de distribución:** `2026_12_04_110000_remove_distribucion_areas_from_secciones_table` elimina las cuatro columnas duplicadas y no copia sus valores a `areas`. Antes de aplicarla en una base que ya tenga valores no cero en esas columnas, hay que conciliarlos con la tabla `areas`.
-- **RF-04/RF-05:** RF-04 ya impide reducir `area_sembrada` por debajo de la suma de unidades activas de la sección. Sigue pendiente coordinar la validación inversa en RF-05: `UnidadProductivaController@store` todavía compara las nuevas unidades con `secciones.area_total`, no con `areas.area_sembrada`. Franklin ya fue notificado; no se presenta esa parte como resuelta.
-- **Fincas:** Los hallazgos de integración relacionados con la reducción del área total de una finca frente a sus lotes y con fincas eliminadas lógicamente se comunicaron a Diana. No se presentan aquí como corregidos por RF-04.
+- **Bases anteriores a RF-04:** conservar las unidades y su historial. Registrar o conciliar en RF-04 la superficie sembrada real de las secciones con unidades activas antes de registrar más unidades.
+- **Reportes y límites:** falta integrar los endpoints consolidados de RF-06 y la limitación de solicitudes por usuario o cliente.
 
 ## Pruebas automáticas
 
@@ -409,4 +410,4 @@ php artisan test
 
 Las tres pruebas Feature propias de RF-04 cubren autorización, consultas de recursos e integración con RF-05. `phpunit.xml` usa SQLite en memoria y `RefreshDatabase`.
 
-Última ejecución verificada de la suite completa integrada: **98 pruebas aprobadas, 561 aserciones, 4.79 segundos**.
+La suite integrada incluye casos de igualdad y exceso de superficie al registrar unidades, y de reducción de la superficie sembrada desde RF-04.

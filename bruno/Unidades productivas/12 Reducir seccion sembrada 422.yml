@@ -1,7 +1,7 @@
 info:
   name: 12 Reducir seccion sembrada 422
   type: http
-  seq: 13
+  seq: 14
 
 http:
   method: PATCH
@@ -15,7 +15,7 @@ http:
     type: json
     data: |-
       {
-        "area_total": 5
+        "area_total": 3.99
       }
   auth:
     type: bearer

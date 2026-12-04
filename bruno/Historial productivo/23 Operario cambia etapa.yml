@@ -1,7 +1,7 @@
 info:
   name: 23 Operario cambia etapa
   type: http
-  seq: 24
+  seq: 25
 
 http:
   method: PATCH

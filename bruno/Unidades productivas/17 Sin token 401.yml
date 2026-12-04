@@ -1,7 +1,7 @@
 info:
   name: 17 Sin token 401
   type: http
-  seq: 18
+  seq: 19
 
 http:
   method: GET

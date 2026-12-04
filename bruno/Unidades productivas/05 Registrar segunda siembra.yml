@@ -1,7 +1,7 @@
 info:
   name: 05 Registrar segunda siembra
   type: http
-  seq: 6
+  seq: 7
 
 http:
   method: POST
@@ -18,7 +18,7 @@ http:
         "seccion_id": "{{seccion_up_id}}",
         "codigo": "UP-02",
         "nombre": "Siembra sur",
-        "area_sembrada": 2.5,
+        "area_sembrada": 0.75,
         "fecha_siembra": "2026-11-27"
       }
   auth:
