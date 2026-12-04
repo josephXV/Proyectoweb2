@@ -1,0 +1,31 @@
+info:
+  name: 14 Fecha anterior a etapa 422
+  type: http
+  seq: 15
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/unidades-productivas/{{unidad_hist_id}}/etapa
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "etapa_productiva_id": "{{etapa_hist_a}}",
+        "fecha_inicio": "2026-11-09"
+      }
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });

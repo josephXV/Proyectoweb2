@@ -1,0 +1,39 @@
+info:
+  name: 05 Crear primera etapa
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/etapas-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "{{nombre_hist_a}}",
+        "orden": 2
+      }
+  auth:
+    type: bearer
+    token: "{{token_hist_admin}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("nombre_hist_a", "Siembra de prueba " + Date.now());
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("etapa_hist_a", res.body.id);
+        }
+    - type: tests
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

@@ -8,10 +8,10 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 
 | Integrante | Módulo | Estado |
 |---|---|---|
-| Diana Pamela Ramírez García | Autenticación, roles y fincas | En progreso (falta listar lotes por finca) |
+| Diana Pamela Ramírez García | Autenticación, roles y fincas | Listo. Lotes por finca con `GET /api/lotes?finca_id=ID` |
 | Joseph González Bello | Lotes y secciones | Listo |
-| Emesis Mairena Sevilla | Áreas | Listo |
-| Franklin Castillo Umaña | Etapas productivas | Pendiente |
+| Emesis Mairena Sevilla | Áreas | RF-04 implementado e integrado; límite inverso de RF-05 pendiente |
+| Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Integración con áreas pendiente |
 | Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
 
 ## Tecnologías
@@ -49,6 +49,7 @@ Preparar la aplicación:
 php artisan key:generate
 php artisan migrate
 php artisan db:seed --class=RolesSeeder
+php artisan db:seed --class=EtapasProductivasSeeder
 php artisan serve
 ```
 
@@ -117,6 +118,13 @@ Accept: application/json
 | GET | `/api/fincas/{finca}/areas` | Consultar resumen de áreas de la finca (`AreaController@porFinca`) | `consultar` |
 | GET | `/api/secciones/condicion/{condicion}` | Listar secciones por condición (`AreaController@porCondicion`) | `consultar` |
 | PATCH | `/api/secciones/{seccion}/areas` | Registrar o actualizar parcialmente la distribución (`AreaController@update`) | `gestionar-produccion` |
+
+### Etapas productivas
+
+- El [catálogo de etapas](docs/etapas-productivas.md) explica cómo registrar, consultar y editar las fases del cultivo.
+- Las [consultas por etapa](docs/consultas-por-etapa.md) muestran las secciones, unidades y hectáreas en producción.
+- Las [unidades productivas](docs/unidades-productivas.md) registran las superficies sembradas con su fecha de siembra.
+- El [historial productivo](docs/historial-productivo.md) documenta cómo asignar o cambiar una etapa y consultar el estado vigente y el historial por unidad o sección.
 
 ### Ejemplo: registrar una finca
 
@@ -247,6 +255,7 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 - El área total debe ser mayor que cero.
 - La suma de las áreas de los lotes no puede superar el área total de la finca.
 - La suma de las áreas de las secciones no puede superar el área total del lote. Tampoco se puede reducir el área de un lote por debajo de la suma de sus secciones.
+- El área total de una sección no se puede reducir por debajo de la superficie ya distribuida (suma de las cuatro categorías registradas en la tabla `areas` del módulo RF-04). Si la sección no tiene distribución registrada, la superficie distribuida es 0.
 - El estado de un lote es `activo` o `inactivo`. El estado de utilización de una sección es `sin_uso`, `en_uso` o `inactiva`.
 - No se puede registrar un lote en una finca eliminada (404) ni una sección en un lote eliminado (422).
 - Un lote no se cambia de finca ni una sección de lote: `finca_id` y `lote_id` no se aceptan al actualizar.
@@ -254,14 +263,17 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 
 ### Áreas (RF-04)
 
-- Cada sección puede tener como máximo una distribución de áreas. La relación `Seccion::area` es uno a uno y `areas.seccion_id` es una clave foránea única.
-- Las cuatro superficies (`area_sin_preparar`, `area_preparada`, `area_sembrada` y `area_disponible`) aceptan valores numéricos no negativos, con un máximo de dos decimales. Cada columna se almacena como `DECIMAL(10,2)` en hectáreas.
+- RF-04 expone nueve endpoints: actualización parcial, cinco consultas directas por sección, resúmenes por lote y finca, y consulta por condición; están enumerados en la tabla de endpoints.
+- La tabla `areas` es la única fuente de almacenamiento de la distribución. Cada sección tiene como máximo una fila: `Seccion::area` es una relación uno a uno y `areas.seccion_id` es una clave foránea con restricción `UNIQUE`.
+- Las columnas `area_sin_preparar`, `area_preparada`, `area_sembrada` y `area_disponible` ya no se almacenan en `secciones`; la migración `2026_12_04_110000_remove_distribucion_areas_from_secciones_table` las elimina para evitar duplicar la distribución. `secciones.area_total` se conserva.
+- Las cuatro superficies aceptan valores numéricos no negativos, con máximo de dos decimales y hasta `99999999.99` hectáreas por campo. Cada columna se almacena como `DECIMAL(10,2)`.
 - La actualización es parcial: los campos omitidos conservan el valor guardado; si todavía no existe una distribución, los campos omitidos comienzan en cero. Una solicitud vacía no se acepta.
-- La suma de las cuatro superficies no puede superar `area_total` de la sección. El cálculo usa centésimas para mantener la precisión decimal.
+- La suma de las cuatro superficies no puede superar `area_total` de la sección. La comparación usa centésimas para mantener la precisión decimal.
+- La superficie resultante de `area_sembrada` no puede ser menor que la suma de `area_sembrada` de las unidades productivas con `estado = activa` de esa sección. La validación también aplica cuando un PATCH omite `area_sembrada`, conserva su valor previo y responde 422 asociado a ese campo si no alcanza la suma activa.
 - La interpretación de `area_disponible` frente a `area_sin_preparar` no se redefine aquí; la implementación las trata como categorías separadas para validar la suma y queda pendiente confirmar su significado con el equipo.
-- Todas las rutas RF-04 requieren `auth:sanctum`. Las consultas requieren `consultar`; el `PATCH` requiere `gestionar-produccion`. Un usuario sin autenticar recibe 401 y uno autenticado sin el permiso necesario recibe 403.
-- Las consultas por sección no encuentran secciones eliminadas lógicamente. Los resúmenes excluyen lotes y secciones eliminados; el resumen de un lote devuelve 404 si el lote o su finca padre están eliminados, y el resumen de una finca devuelve 404 si la finca está eliminada.
-- Sigue pendiente validar la reducción de `area_total` de una sección frente a su distribución existente; véase [Dependencias de integración pendientes](#dependencias-de-integración-pendientes). No se presenta como una validación implementada.
+- Todas las rutas RF-04 requieren `auth:sanctum`. Administradores y operarios pueden actualizar con `gestionar-produccion`; consultores y los demás usuarios con `consultar` pueden leer. Los usuarios no autenticados reciben 401 y los autenticados sin permiso, 403.
+- Las cinco consultas directas por sección y el PATCH responden 404 si la sección, su lote o su finca fueron eliminados lógicamente. La consulta por condición excluye secciones cuyos padres fueron eliminados. Los resúmenes por lote y finca conservan la exclusión de descendientes eliminados.
+- Al reducir `secciones.area_total`, el controlador de secciones comprueba la distribución guardada en `areas` y la superficie de unidades productivas activas; esta regla es distinta de la validación del PATCH de áreas.
 
 ## Pruebas con Bruno
 
@@ -273,23 +285,28 @@ Para lotes y secciones, **Crear lote** y **Crear sección** guardan los identifi
 
 Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guarda en `{{token_consultor}}`), correr la solicitud **403 - Consultor crea finca** y volver a iniciar sesión como administrador.
 
+Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo** y **Consultas por etapa** se ejecutan por separado desde su solicitud de login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
+
 ### Colección Bruno del RF-04
 
 1. Iniciar el servidor local con `php artisan serve` y abrir la colección desde [bruno/](bruno/); después, seleccionar la carpeta [RF-04 - Areas/](<bruno/RF-04 - Areas>).
 2. Ejecutar [Login operario.yml](<bruno/RF-04 - Areas/Login operario.yml>). Si el inicio de sesión tiene éxito, el script guarda el token en `{{token_operario}}`; las solicitudes de consulta y modificación usan autenticación Bearer con esa variable.
 3. Para comprobar el 403 del consultor, ejecutar [Login consultor.yml](<bruno/RF-04 - Areas/Login consultor.yml>) y luego [403 - Consultor modifica areas.yml](<bruno/RF-04 - Areas/403 - Consultor modifica areas.yml>), que usa `{{token_consultor}}`.
-4. Ejecutar las solicitudes del folder RF-04. Las URLs de la colección apuntan a `http://127.0.0.1:8000` y usan los identificadores `1` para sección, lote y finca; debe existir información activa con esos identificadores o deben ajustarse las rutas de las solicitudes.
-5. Las solicitudes de autenticación no requieren token. Los casos sin token o con token inválido son intencionalmente solicitudes de error.
+4. Las solicitudes apuntan a `http://127.0.0.1:8000` y usan los identificadores `1` para sección, lote y finca. Debe existir una sección de prueba activa con `area_total = 12.50`, su lote y finca activos, y una distribución inicial de `3`, `2.50`, `5` y `2` hectáreas. La integración con RF-05 requiere además que no haya otras unidades productivas activas en esa sección.
+5. Para probar RF-04/RF-05, con el token del operario: ejecutar **Registrar areas** para establecer la distribución inicial; ejecutar **Integracion RF05 - Registrar unidad productiva**; consultar **Consultar unidades productivas de la sección**; probar **422 - Area sembrada inferior a unidades activas**; luego **200 - Area sembrada igual a unidades activas**; y finalizar con **200 - Restaurar area sembrada**.
+6. La unidad de integración usa el código reservado `RF04-UP-ACTIVA` y una superficie de `0.50` hectáreas. La primera ejecución la crea con 201; en repeticiones, el POST acepta únicamente el 422 por duplicidad de `codigo` y la consulta confirma la unidad existente, sin crear duplicados. La unidad permanece activa, por lo que este recorrido debe ejecutarse sobre una sección dedicada, sin otras unidades activas.
+7. Las solicitudes de autenticación no requieren token. Los casos sin token o con token inválido son intencionalmente solicitudes de error. El caso de token inválido altera `{{token_operario}}` durante la solicitud; no se guarda un token fijo. Los archivos de login obtienen los tokens durante la ejecución.
 
-Los tokens se obtienen durante la ejecución de los logins; no se guardan tokens reales en los archivos de la colección.
+La colección RF-04 contiene 29 solicitudes HTTP. La verificación manual reportada comprende los nueve endpoints, siete pruebas de validación de datos, seis pruebas de seguridad y cinco pruebas de integración RF-04/RF-05.
 
-## Diagrama entidad-relación (fincas, lotes, secciones y áreas)
+## Diagrama entidad-relación integrado (fincas, lotes, secciones, áreas y unidades productivas)
 
 ```mermaid
 erDiagram
     FINCAS ||--o{ LOTES : "tiene"
     LOTES ||--o{ SECCIONES : "tiene"
     SECCIONES ||--o| AREAS : "distribuye"
+    SECCIONES ||--o{ UNIDADES_PRODUCTIVAS : "registra"
 
     LOTES {
         bigint id PK
@@ -320,24 +337,35 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    UNIDADES_PRODUCTIVAS {
+        bigint id PK
+        bigint seccion_id FK
+        string codigo "único por sección"
+        string nombre
+        decimal area_sembrada "DECIMAL(10,2), hectáreas"
+        date fecha_siembra
+        text observaciones "nullable"
+        enum estado "activa | inactiva"
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
-`areas.seccion_id` es clave foránea y tiene restricción `UNIQUE`, por lo que existe como máximo una fila de áreas por sección. La tabla `areas` no tiene borrado lógico.
+`areas.seccion_id` es clave foránea y tiene restricción `UNIQUE`, por lo que existe como máximo una fila de áreas por sección. La tabla `areas` no tiene borrado lógico y es la única fuente de las cuatro superficies; `secciones` conserva únicamente su área total. Una sección puede tener varias unidades productivas vinculadas mediante `seccion_id`.
 
 ## Dependencias de integración pendientes
 
-- **Secciones:** Joseph realizará la validación para impedir que se reduzca `area_total` por debajo de la suma de la distribución guardada. Esa corrección todavía no está implementada en `SeccionController`.
+- **Migración de distribución:** `2026_12_04_110000_remove_distribucion_areas_from_secciones_table` elimina las cuatro columnas duplicadas y no copia sus valores a `areas`. Antes de aplicarla en una base que ya tenga valores no cero en esas columnas, hay que conciliarlos con la tabla `areas`.
+- **RF-04/RF-05:** RF-04 ya impide reducir `area_sembrada` por debajo de la suma de unidades activas de la sección. Sigue pendiente coordinar la validación inversa en RF-05: `UnidadProductivaController@store` todavía compara las nuevas unidades con `secciones.area_total`, no con `areas.area_sembrada`. Franklin ya fue notificado; no se presenta esa parte como resuelta.
 - **Fincas:** Los hallazgos de integración relacionados con la reducción del área total de una finca frente a sus lotes y con fincas eliminadas lógicamente se comunicaron a Diana. No se presentan aquí como corregidos por RF-04.
-- **RF-05:** Las etapas y unidades productivas deberán respetar la superficie registrada en `area_sembrada`; esa integración pertenece al módulo RF-05 y no está implementada en RF-04.
 
 ## Pruebas automáticas
 
 ```bash
-php artisan test tests/Feature/AreaAuthorizationTest.php
-php artisan test tests/Feature/AreaResourceQueriesTest.php
+php artisan test tests/Feature/AreaAuthorizationTest.php tests/Feature/AreaResourceQueriesTest.php tests/Feature/AreaProductionIntegrationTest.php
 php artisan test
 ```
 
-Las dos pruebas Feature propias de RF-04 contienen cuatro pruebas de autorización (19 aserciones) y cinco de consultas de recursos (39 aserciones): **nueve pruebas y 58 aserciones en total**.
+Las tres pruebas Feature propias de RF-04 cubren autorización, consultas de recursos e integración con RF-05: **19 pruebas y 101 aserciones**. `phpunit.xml` usa SQLite en memoria y `RefreshDatabase`.
 
-Resultado general registrado: **32 pruebas aprobadas, 164 aserciones y 1.85 segundos**. La duración puede variar entre ejecuciones; al documentar este resultado, la suite volvió a aprobar las 32 pruebas y 164 aserciones en 2.197 segundos.
+Resultado verificado de la suite completa integrada: **96 pruebas aprobadas y 552 aserciones**. La duración puede variar entre ejecuciones.

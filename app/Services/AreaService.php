@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Area;
 use App\Models\Seccion;
+use App\Models\UnidadProductiva;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +45,27 @@ class AreaService
             foreach (self::CAMPOS as $campo) {
                 $distribucion[$campo] =
                     $datos[$campo] ?? ($area?->{$campo} ?? 0);
+            }
+
+            $areaSembradaCentecimas = (int) round(
+                (float) $distribucion['area_sembrada'] * 100
+            );
+
+            $areaUnidadesActivasCentecimas = $seccion->unidadesProductivas()
+                ->where('estado', 'activa')
+                ->get(['area_sembrada'])
+                ->sum(
+                    fn (UnidadProductiva $unidad): int => (int) round(
+                        (float) $unidad->area_sembrada * 100
+                    )
+                );
+
+            if ($areaSembradaCentecimas < $areaUnidadesActivasCentecimas) {
+                throw ValidationException::withMessages([
+                    'area_sembrada' => [
+                        'El área sembrada no puede ser inferior a la suma de las unidades productivas activas de la sección.',
+                    ],
+                ]);
             }
 
             $suma = 0;

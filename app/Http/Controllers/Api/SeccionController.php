@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Lote;
 use App\Models\Seccion;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -54,23 +56,60 @@ class SeccionController extends Controller
 
     public function update(Request $request, Seccion $seccion)
     {
-        $datos = $request->validate($this->reglas($seccion->lote_id, $seccion));
+        return DB::transaction(function () use ($request, $seccion): Seccion {
+            $seccion = Seccion::query()->lockForUpdate()->findOrFail($seccion->id);
+            $datos = $request->validate($this->reglas($seccion->lote_id, $seccion));
+            $unidadesActivas = $seccion->unidadesProductivas()->where('estado', 'activa');
 
-        if (array_key_exists('area_total', $datos)) {
-            $this->validarAreaEnLote($seccion->lote, (float) $datos['area_total'], $seccion);
-        }
+            if (array_key_exists('area_total', $datos)) {
+                $this->validarAreaEnLote($seccion->lote, (float) $datos['area_total'], $seccion);
+                $sembrada = (int) round((float) $unidadesActivas->sum('area_sembrada') * 100);
+                $total = (int) round((float) $datos['area_total'] * 100);
 
-        $seccion->update($datos);
+                if ($total < $sembrada) {
+                    throw ValidationException::withMessages([
+                        'area_total' => ['El área de la sección no puede ser menor que la de sus unidades sembradas activas.'],
+                    ]);
+                }
 
-        return $seccion->fresh();
+                $distribuida = $seccion->areaDistribuida();
+
+                if ($total < (int) round($distribuida * 100)) {
+                    throw ValidationException::withMessages([
+                        'area_total' => ["El área de la sección no puede ser menor que la superficie ya distribuida ($distribuida ha)."],
+                    ]);
+                }
+            }
+
+            if (isset($datos['estado_utilizacion']) && $datos['estado_utilizacion'] !== 'en_uso'
+                && $unidadesActivas->exists()) {
+                throw ValidationException::withMessages([
+                    'estado_utilizacion' => ['Una sección con unidades sembradas activas debe permanecer en uso.'],
+                ]);
+            }
+
+            $seccion->update($datos);
+
+            return $seccion->fresh();
+        }, 3);
     }
 
-    public function destroy(Seccion $seccion)
+    public function destroy(Seccion $seccion): JsonResponse
     {
-        $seccion->update(['estado_utilizacion' => 'inactiva']);
-        $seccion->delete();
+        return DB::transaction(function () use ($seccion): JsonResponse {
+            $seccion = Seccion::query()->lockForUpdate()->findOrFail($seccion->id);
 
-        return response()->json(['message' => 'Sección eliminada']);
+            if ($seccion->unidadesProductivas()->where('estado', 'activa')->exists()) {
+                return response()->json([
+                    'message' => 'No se puede eliminar una sección con unidades sembradas activas.',
+                ], 409);
+            }
+
+            $seccion->update(['estado_utilizacion' => 'inactiva']);
+            $seccion->delete();
+
+            return response()->json(['message' => 'Sección eliminada']);
+        }, 3);
     }
 
     private function reglas(int $loteId, ?Seccion $seccion = null): array

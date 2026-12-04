@@ -1,0 +1,40 @@
+info:
+  name: 422 - Area sembrada inferior a unidades activas
+  type: http
+  seq: 27
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/1/areas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_sembrada": 0.49
+      }
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+        });
+        test("El error corresponde a area_sembrada", function () {
+          expect(res.body.errors).to.have.property("area_sembrada");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

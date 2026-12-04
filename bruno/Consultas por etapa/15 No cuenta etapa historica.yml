@@ -1,0 +1,25 @@
+info:
+  name: 15 No cuenta etapa historica
+  type: http
+  seq: 16
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/etapas-productivas/{{etapa_consulta_a}}/secciones
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_consulta_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("La etapa anterior ya no es actual", function () {
+          expect(res.body.length).to.equal(0);
+        });

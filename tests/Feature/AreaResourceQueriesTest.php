@@ -105,6 +105,22 @@ class AreaResourceQueriesTest extends TestCase
         $this->getJson("/api/lotes/{$lote->id}/areas")->assertNotFound();
     }
 
+    public function test_area_endpoints_reject_sections_with_soft_deleted_lot(): void
+    {
+        [, $lote, $seccion] = $this->crearEscenario();
+        $lote->delete();
+
+        $this->assertAreaEndpointsUnavailable($seccion);
+    }
+
+    public function test_area_endpoints_reject_sections_with_soft_deleted_farm(): void
+    {
+        [$finca, , $seccion] = $this->crearEscenario();
+        $finca->delete();
+
+        $this->assertAreaEndpointsUnavailable($seccion);
+    }
+
     public function test_farm_summary_excludes_soft_deleted_lots_and_sections(): void
     {
         [$finca, , $seccionActiva] = $this->crearEscenario();
@@ -129,6 +145,45 @@ class AreaResourceQueriesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.total_secciones', 1)
             ->assertJsonPath('data.area_total_secciones', $seccionActiva->area_total);
+    }
+
+    private function assertAreaEndpointsUnavailable(Seccion $seccion): void
+    {
+        $areaAntes = $seccion->area()->firstOrFail()->only([
+            'area_sin_preparar',
+            'area_preparada',
+            'area_sembrada',
+            'area_disponible',
+        ]);
+        $base = "/api/secciones/{$seccion->id}/areas";
+
+        foreach ([
+            '',
+            '/sin-preparar',
+            '/preparada',
+            '/sembrada',
+            '/disponible',
+        ] as $sufijo) {
+            $this->getJson($base.$sufijo)->assertNotFound();
+        }
+
+        $this->patchJson($base, [
+            'area_preparada' => 2.5,
+        ])->assertNotFound();
+
+        $this->getJson('/api/secciones/condicion/sin-preparar')
+            ->assertOk()
+            ->assertJsonPath('total_secciones', 0)
+            ->assertJsonPath('data', []);
+
+        $areaDespues = $seccion->area()->firstOrFail()->only([
+            'area_sin_preparar',
+            'area_preparada',
+            'area_sembrada',
+            'area_disponible',
+        ]);
+
+        $this->assertSame($areaAntes, $areaDespues);
     }
 
     /**

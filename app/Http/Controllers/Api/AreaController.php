@@ -27,6 +27,8 @@ class AreaController extends Controller
         Seccion $seccion,
         AreaService $service
     ): JsonResponse {
+        $this->asegurarPadresNoEliminados($seccion);
+
         $area = $service->actualizar(
             $seccion,
             $request->validated()
@@ -44,6 +46,7 @@ class AreaController extends Controller
     // Consultar la distribución completa de una sección.
     public function show(Seccion $seccion): JsonResponse
     {
+        $this->asegurarPadresNoEliminados($seccion);
         $seccion->load('area');
 
         return response()->json([
@@ -126,6 +129,7 @@ class AreaController extends Controller
         $campo = self::CONDICIONES[$condicion];
 
         $secciones = Seccion::query()
+            ->whereHas('lote.finca')
             ->whereHas('area', function ($query) use ($campo) {
                 $query->where($campo, '>', 0);
             })
@@ -183,6 +187,7 @@ class AreaController extends Controller
         Seccion $seccion,
         string $condicion
     ): JsonResponse {
+        $this->asegurarPadresNoEliminados($seccion);
         $seccion->load('area');
 
         $campo = self::CONDICIONES[$condicion];
@@ -197,6 +202,14 @@ class AreaController extends Controller
                 'unidad_medida' => 'hectareas',
             ],
         ], 200);
+    }
+
+    private function asegurarPadresNoEliminados(Seccion $seccion): void
+    {
+        abort_unless(
+            $seccion->lote()->whereHas('finca')->exists(),
+            404
+        );
     }
 
     private function resumen(Collection $secciones): array
