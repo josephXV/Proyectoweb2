@@ -1,0 +1,27 @@
+info:
+  name: Registrar areas
+  type: http
+  seq: 1
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/1/areas
+  body:
+    type: json
+    data: |-
+      {
+          "area_sin_preparar": 3,
+          "area_preparada": 2.5,
+          "area_sembrada": 5,
+          "area_disponible": 2
+      }
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

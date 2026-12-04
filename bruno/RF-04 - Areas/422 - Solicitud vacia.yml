@@ -1,0 +1,26 @@
+info:
+  name: 422 - Solicitud vacia
+  type: http
+  seq: 11
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/1/areas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: "{}"
+  auth:
+    type: bearer
+    token: "{{token_operario}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

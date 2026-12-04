@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FincaController;
 use App\Http\Controllers\Api\LoteController;
 use App\Http\Controllers\Api\SeccionController;
+use App\Http\Controllers\Api\AreaController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -23,6 +24,24 @@ Route::middleware('auth:sanctum')->group(function () {
         // Secciones (RF-03)
         Route::get('/secciones', [SeccionController::class, 'index']);
         Route::get('/secciones/{seccion}', [SeccionController::class, 'show']);
+
+        // Áreas (RF-04)
+        Route::get('/secciones/{seccion}/areas', [AreaController::class, 'show']);
+
+        Route::get('/secciones/{seccion}/areas/sin-preparar', [AreaController::class, 'sinPreparar']);
+
+        Route::get('/secciones/{seccion}/areas/preparada', [AreaController::class, 'preparada']);
+
+        Route::get('/secciones/{seccion}/areas/sembrada', [AreaController::class, 'sembrada']);
+
+        Route::get('/secciones/{seccion}/areas/disponible', [AreaController::class, 'disponible']);
+
+        Route::get('/lotes/{lote}/areas', [AreaController::class, 'porLote']);
+
+        Route::get('/fincas/{finca}/areas', [AreaController::class, 'porFinca']);
+
+        Route::get('/secciones/condicion/{condicion}', [AreaController::class, 'porCondicion']);
+        
     });
 
     Route::middleware('permission:gestionar-estructura')->group(function () {
@@ -39,5 +58,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/secciones', [SeccionController::class, 'store']);
         Route::match(['put', 'patch'], '/secciones/{seccion}', [SeccionController::class, 'update']);
         Route::delete('/secciones/{seccion}', [SeccionController::class, 'destroy']);
+
+    });
+
+    // Gestión de producción (RF-04)
+    Route::middleware('permission:gestionar-produccion')->group(function () {
+        Route::patch('/secciones/{seccion}/areas', [AreaController::class, 'update']);
     });
 });

@@ -1,0 +1,21 @@
+info:
+  name: Consultor consulta areas
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/secciones/1/areas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_consultor}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
