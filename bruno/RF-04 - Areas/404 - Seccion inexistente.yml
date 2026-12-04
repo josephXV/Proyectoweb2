@@ -1,7 +1,7 @@
 info:
   name: 404 - Seccion inexistente
   type: http
-  seq: 15
+  seq: 26
 
 http:
   method: GET

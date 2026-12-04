@@ -69,7 +69,7 @@ class FincaController extends Controller
             'nombre' => [$requerido, 'string', 'max:100'],
             'codigo' => [$requerido, 'string', 'max:20', Rule::unique('fincas')->ignore($finca)],
             'ubicacion' => [$requerido, 'string', 'max:255'],
-            'area_total' => [$requerido, 'numeric', 'gt:0', 'max:99999999'],
+            'area_total' => [$requerido, 'numeric', 'decimal:0,2', 'gt:0', 'max:99999999'],
             'estado' => ['sometimes', 'in:activa,inactiva'],
         ];
     }

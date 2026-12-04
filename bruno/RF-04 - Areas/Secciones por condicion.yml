@@ -1,7 +1,7 @@
 info:
   name: Secciones por condicion
   type: http
-  seq: 8
+  seq: 19
 
 http:
   method: GET
@@ -22,6 +22,7 @@ runtime:
           expect(res.body.condicion).to.equal("sembrada");
           expect(res.body.data).to.be.an("array");
           expect(res.body.total_secciones).to.equal(res.body.data.length);
+          expect(res.body.data.some((seccion) => seccion.seccion_id === Number(bru.getVar("rf04_seccion_id")))).to.equal(true);
         });
 
 settings:

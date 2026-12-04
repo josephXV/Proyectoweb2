@@ -1,7 +1,7 @@
 info:
   name: 18 Unidad inexistente 404
   type: http
-  seq: 19
+  seq: 20
 
 http:
   method: GET

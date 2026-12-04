@@ -1,7 +1,7 @@
 info:
   name: 38 Resolver seccion de integracion RF04
   type: http
-  seq: 38
+  seq: 9
 
 http:
   method: GET

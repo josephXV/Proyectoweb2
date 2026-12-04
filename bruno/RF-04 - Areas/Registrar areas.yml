@@ -1,11 +1,11 @@
 info:
   name: Registrar areas
   type: http
-  seq: 1
+  seq: 12
 
 http:
   method: PATCH
-  url: http://127.0.0.1:8000/api/secciones/1/areas
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/areas
   body:
     type: json
     data: |-

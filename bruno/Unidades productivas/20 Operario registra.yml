@@ -1,7 +1,7 @@
 info:
   name: 20 Operario registra
   type: http
-  seq: 21
+  seq: 22
 
 http:
   method: POST

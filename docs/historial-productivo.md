@@ -1,6 +1,6 @@
 # Etapa actual e historial: parte 3 del aporte de Franklin
 
-Esta entrega permite asociar una etapa a una unidad sembrada y registrar cada cambio sin sustituir los registros anteriores. Se revisaron las ramas remotas antes del desarrollo: no había novedades respecto al aporte de lotes y secciones ya integrado. RF-04 de áreas sigue pendiente de publicación.
+Esta entrega permite asociar una etapa a una unidad sembrada y registrar cada cambio sin sustituir los registros anteriores. La superficie de la unidad se registra dentro del límite de hectáreas sembradas declarado en RF-04.
 
 ## Preparación
 
@@ -103,10 +103,10 @@ php artisan test --compact
 
 Se prueban asignación, cierre y apertura de etapas, fechas, permisos, repetición de etapa, historial ordenado, fases independientes por unidad, catálogo inactivo, unidad sin siembra/inactiva, consultas por sección e índice de unicidad. Una prueba fuerza un fallo de inserción y confirma que la etapa anterior permanece activa y sin fecha final.
 
-En Bruno ejecutar la carpeta **Historial productivo** desde `00 Login administrador`. Crea sus propios padres, una unidad sembrada y dos etapas de prueba. Guarda sus tokens e identificadores en variables con el sufijo `hist`, independientes de las otras carpetas. Los casos usan fechas de noviembre de 2026; se pueden repetir creando otra finca y etapas con nombres nuevos.
+En Bruno ejecutar la carpeta **Historial productivo** desde `00 Login administrador`. Crea la finca, el lote y la sección, registra su área sembrada y luego crea una unidad y dos etapas de prueba. Guarda sus identificadores y tokens con el sufijo `hist`.
 
 Las solicitudes comprueban creación de datos, asignación inicial, cambio, consulta actual, dos registros históricos, consultas por sección, errores 401/403/404/409/422 y cambio autorizado por operario. El historial incluye una comprobación de que la primera etapa se cerró y la siguiente quedó activa.
 
 ## Pendiente
 
-La parte 4 ya agrega consultas de secciones por etapa y datos de apoyo para los reportes de Jairo, descritos en `docs/consultas-por-etapa.md`. Falta conciliar las superficies con RF-04 cuando Emesis publique su módulo, como se explica en `docs/unidades-productivas.md`. No se ofrece cierre/inactivación de unidades ni eliminación de historial en estas entregas.
+La parte 4 documenta las [consultas por etapa](consultas-por-etapa.md) que sirven de base para los reportes de RF-06. Las reglas compartidas con RF-04 están en [Unidades productivas](unidades-productivas.md).

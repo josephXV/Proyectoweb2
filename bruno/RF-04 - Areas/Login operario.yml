@@ -1,7 +1,7 @@
 info:
   name: Login operario
   type: http
-  seq: 22
+  seq: 11
 
 http:
   method: POST
@@ -18,7 +18,6 @@ http:
           "email": "operario@pina.test",
           "password": "password123"
       }
-  auth: none
 
 runtime:
   scripts:

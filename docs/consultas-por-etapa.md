@@ -63,7 +63,7 @@ Los valores de identificación son ilustrativos. `area_sembrada` se expresa en h
 | Consultar historial | GET `/api/unidades-productivas/{unidadProductiva}/historial` o GET `/api/secciones/{seccion}/historial-etapas` |
 | Consultar secciones en una etapa | GET `/api/etapas-productivas/{etapaProductiva}/secciones` |
 
-Las reglas de registro de superficie y la integración pendiente con áreas están en `docs/unidades-productivas.md`. Las reglas de fechas, cierre de etapas y preservación de historial están en `docs/historial-productivo.md`.
+Las reglas de registro de superficie y de integración con áreas están en `docs/unidades-productivas.md`. Las reglas de fechas, cierre de etapas y preservación de historial están en `docs/historial-productivo.md`.
 
 ## Diagrama integrado de la rama
 
@@ -132,4 +132,4 @@ En Bruno ejecutar **Consultas por etapa** desde `00 Login administrador`. La car
 
 ## Integración pendiente
 
-RF-05 dispone de los endpoints solicitados, pero la conciliación con RF-04 debe verificarse cuando Emesis publique las áreas: no deben sumarse como superficies distintas el resumen de áreas y las unidades sembradas. Los reportes globales, rate limit y manejo transversal de errores siguen bajo la responsabilidad asignada a Jairo. Ninguna de esas partes se considera terminada por estos endpoints de apoyo.
+Las hectáreas de las unidades se asignan a etapas dentro del área sembrada que registra RF-04. Para construir RF-06, usar RF-04 para el total sembrado y RF-05 para distribuir por etapa vigente la superficie de las unidades. Quedan pendientes los endpoints consolidados y la limitación de solicitudes.

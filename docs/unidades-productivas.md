@@ -83,7 +83,7 @@ Devuelve 201 con la unidad creada, `estado: activa`, identificador y fechas. `ar
 - Solo administrador y operario pueden registrar unidades. Consultor puede consultar, pero un registro devuelve 403. Sin token se devuelve 401.
 - El POST registra una siembra efectivamente realizada, declarada mediante superficie positiva y fecha de siembra. No sirve para reservar terreno disponible ni registrar una siembra futura.
 - La sección debe existir y no estar eliminada ni inactiva. Su lote y finca también deben existir, no estar eliminados y permanecer activos.
-- La suma de las superficies de unidades activas no puede superar el área total de la sección. El cálculo se compara en centésimas de hectárea para evitar diferencias de redondeo. Se aceptan exactamente los límites, por ejemplo 0.10 + 0.20 dentro de una sección de 0.30 ha.
+- La suma de las superficies de unidades activas no puede superar `areas.area_sembrada` de su sección. Se aceptan exactamente los límites. Por ejemplo, 0.10 + 0.20 ha ocupan un área sembrada de 0.30 ha. Se compara en centésimas de hectárea.
 - El código es único por sección, también si la unidad se inactiva en el futuro. El índice compuesto de la migración respalda la validación.
 - Registrar la unidad y marcar la sección `en_uso` ocurre en la misma transacción. Si falla la validación, no se crea la unidad ni se cambia la sección.
 - Registrar siembras, modificar el área de la sección y eliminar la sección utilizan transacciones y bloqueo de la sección. En SQLite se aplica el control transaccional del motor; en motores con bloqueo de filas se utiliza `lockForUpdate()`.
@@ -92,19 +92,19 @@ Devuelve 201 con la unidad creada, `estado: activa`, identificador y fechas. `ar
 - Una sección sin unidades sembradas no aparece como producción solo por tener `estado_utilizacion: en_uso`.
 - Esta entrega no ofrece edición, eliminación ni inactivación de unidades: esos cambios requieren definir primero el cierre del ciclo y la conservación del historial. El campo `estado` no se puede enviar en el POST.
 
-## Integración pendiente con áreas (RF-04)
+## Integración con áreas (RF-04)
 
-En la revisión del remoto todavía no existe el módulo de Emesis ni un campo o tabla oficial de distribución de áreas. Por ello `area_sembrada` de la unidad se registra como declaración de una siembra; el límite verificable hoy es el área total de la sección y la suma de las unidades activas.
+Antes de registrar unidades, declarar la superficie sembrada de la sección en RF-04 mediante `PATCH /api/secciones/{id}/areas`. Si la sección no tiene una distribución registrada o declara cero hectáreas sembradas, el POST de unidades devuelve 422 en `area_sembrada`.
 
-Cuando RF-04 se publique, deberá existir una única definición de superficie sembrada por sección: calcularla desde unidades activas o mantener el resumen de áreas y las unidades de forma transaccional. No se deben sumar ambos registros como si fueran superficies distintas. Si el resumen de RF-04 es el dato autorizado, la creación de unidades también deberá limitarse a su superficie sembrada disponible, no solo al área total.
+Una sección de 12.50 ha con 5.00 ha sembradas admite hasta 5.00 ha en unidades activas. Las superficies de las unidades forman parte de esas 5.00 ha. Al reducir el área sembrada desde RF-04, el nuevo valor debe seguir cubriendo todas las unidades activas.
 
-La validación actual no verifica linderos ni superposición geográfica: el registro de dos códigos distintos presupone superficies independientes. No existe cartografía en el enunciado. También queda pendiente validar que las reducciones del futuro módulo de áreas respeten las unidades existentes.
+Las unidades existentes conservan su historial. En una base anterior a RF-04, validar y cargar la distribución de esas secciones con los datos reales antes de registrar más unidades. La API controla el límite declarado en hectáreas. Los linderos de cada superficie se administran fuera de la API.
 
 ## Bruno y pruebas
 
 En Bruno abrir la colección existente y ejecutar la carpeta **Unidades productivas** en orden, desde `00 Login administrador`. La carpeta crea sus propios padres y guarda sus identificadores automáticamente. Utiliza tokens propios del módulo, sin sustituir los de las solicitudes anteriores.
 
-Incluye registros, consultas, dos fechas de siembra, exceso de hectáreas, superficie cero, código duplicado, reducción de sección, eliminación protegida, consultor, operario, sin token y recurso inexistente. Cada solicitud verifica el código HTTP esperado. Al repetir la carpeta completa se crea otra finca de prueba con código nuevo; los ejemplos usan fechas del 27 y 28 de noviembre de 2026.
+La solicitud `03b Registrar área sembrada` registra 5 ha para una sección de 12.50 ha. El flujo crea dos unidades con fechas distintas, rechaza un alta que llevaría el total a 5.01 ha y permite llegar a 5.00 ha con el registro del operario. También comprueba permisos, consultas, reducción y eliminación de la sección, superficie cero, código duplicado y recursos inexistentes.
 
 ```bash
 php artisan test --compact --filter=UnidadProductivaTest
@@ -113,6 +113,6 @@ php artisan test --compact
 
 Las pruebas usan SQLite en memoria. Cubren creación, permisos, estructura inactiva/eliminada, códigos, fechas, hectáreas, redondeo, consultas y restricciones de secciones. Las pruebas anteriores de lotes, secciones, fincas y catálogo se conservan.
 
-## Próxima parte
+## Etapas e historial
 
-La parte 3 agrega asignación y cambio de etapas con fechas, observaciones, estado, etapa actual e historial por unidad y sección. Quedan las consultas de secciones por etapa y la integración con RF-04 cuando se publique el módulo de áreas.
+El [historial productivo](historial-productivo.md) explica cómo asignar etapas a las unidades sembradas. Las [consultas por etapa](consultas-por-etapa.md) muestran la etapa vigente y sus hectáreas.

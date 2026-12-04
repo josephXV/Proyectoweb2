@@ -1,11 +1,11 @@
 info:
   name: Area disponible
   type: http
-  seq: 5
+  seq: 16
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/secciones/1/areas/disponible
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/areas/disponible
   headers:
     - name: Accept
       value: application/json

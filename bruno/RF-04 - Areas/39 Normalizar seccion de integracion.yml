@@ -1,7 +1,7 @@
 info:
   name: 39 Normalizar seccion de integracion RF04
   type: http
-  seq: 39
+  seq: 10
 
 http:
   method: PATCH

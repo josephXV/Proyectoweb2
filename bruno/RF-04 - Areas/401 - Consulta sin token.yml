@@ -1,15 +1,14 @@
 info:
   name: 401 - Consulta sin token
   type: http
-  seq: 20
+  seq: 31
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/secciones/1/areas
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/areas
   headers:
     - name: Accept
       value: application/json
-  auth: none
 
 runtime:
   scripts:

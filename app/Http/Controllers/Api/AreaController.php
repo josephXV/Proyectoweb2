@@ -119,7 +119,7 @@ class AreaController extends Controller
     // Consultar secciones por condición productiva.
     public function porCondicion(string $condicion): JsonResponse
     {
-        if (!isset(self::CONDICIONES[$condicion])) {
+        if (! isset(self::CONDICIONES[$condicion])) {
             return response()->json([
                 'message' => 'Condición productiva no válida.',
                 'condiciones_validas' => array_keys(self::CONDICIONES),

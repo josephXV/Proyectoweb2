@@ -1,7 +1,7 @@
 info:
   name: 32 Resolver finca de integracion RF04
   type: http
-  seq: 32
+  seq: 3
 
 http:
   method: GET

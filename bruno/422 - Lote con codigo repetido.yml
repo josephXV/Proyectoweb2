@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://127.0.0.1:8000/api/fincas/1/lotes
+  url: http://127.0.0.1:8000/api/fincas/{{finca_id}}/lotes
   headers:
     - name: Accept
       value: application/json
@@ -20,6 +20,15 @@ http:
   auth:
     type: bearer
     token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+          expect(res.body.errors).to.have.property("codigo");
+        });
 
 settings:
   encodeUrl: true

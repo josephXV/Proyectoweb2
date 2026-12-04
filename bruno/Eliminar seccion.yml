@@ -1,7 +1,7 @@
 info:
   name: Eliminar seccion
   type: http
-  seq: 26
+  seq: 27
 
 http:
   method: DELETE
@@ -12,6 +12,15 @@ http:
   auth:
     type: bearer
     token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.message).to.equal("Sección eliminada");
+        });
 
 settings:
   encodeUrl: true

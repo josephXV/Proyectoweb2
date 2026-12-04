@@ -18,7 +18,7 @@ http:
         "lote_id": "{{lote_up_id}}",
         "codigo": "S-UP",
         "nombre": "Sección de unidades",
-        "area_total": 10
+        "area_total": 12.5
       }
   auth:
     type: bearer
