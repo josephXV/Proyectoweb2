@@ -155,6 +155,31 @@ class LotesSeccionesTest extends TestCase
         $this->patchJson("/api/lotes/{$lote->id}", ['area_total' => 30])->assertOk();
     }
 
+    public function test_area_de_la_finca_no_baja_de_la_suma_de_sus_lotes(): void
+    {
+        $this->como('administrador');
+        $this->crearLote(['area_total' => 40]);
+        $this->crearLote(['codigo' => 'L-02', 'area_total' => 30, 'estado' => 'inactivo']);
+
+        $this->patchJson("/api/fincas/{$this->finca->id}", ['area_total' => 60])
+            ->assertUnprocessable()->assertJsonValidationErrors('area_total');
+
+        $this->patchJson("/api/fincas/{$this->finca->id}", ['area_total' => 70])->assertOk();
+    }
+
+    public function test_no_elimina_finca_con_lotes(): void
+    {
+        $this->como('administrador');
+        $lote = $this->crearLote(['estado' => 'inactivo']);
+
+        $this->deleteJson("/api/fincas/{$this->finca->id}")->assertStatus(409);
+        $this->assertNotSoftDeleted('fincas', ['id' => $this->finca->id]);
+
+        $this->deleteJson("/api/lotes/{$lote->id}")->assertOk();
+        $this->deleteJson("/api/fincas/{$this->finca->id}")->assertOk();
+        $this->assertSoftDeleted('fincas', ['id' => $this->finca->id]);
+    }
+
     public function test_elimina_lote_logicamente(): void
     {
         $this->como('administrador');
