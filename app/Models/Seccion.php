@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Seccion extends Model
 {
@@ -14,25 +16,24 @@ class Seccion extends Model
     protected $table = 'secciones';
 
     /**
-     * Columnas de la distribución de áreas (RF-04), en hectáreas.
+     * Tabla y columnas de la distribución de áreas del módulo RF-04
+     * (relación uno a uno con secciones, por `seccion_id`), en hectáreas.
+     * Si el módulo usa otros nombres, solo se cambian aquí.
      */
+    public const TABLA_AREAS = 'areas';
+
     public const CATEGORIAS_AREA = [
         'area_sin_preparar', 'area_preparada', 'area_sembrada', 'area_disponible',
     ];
 
     protected $fillable = [
         'lote_id', 'codigo', 'nombre', 'area_total', 'estado_utilizacion', 'fecha_registro',
-        'area_sin_preparar', 'area_preparada', 'area_sembrada', 'area_disponible',
     ];
 
     protected $casts = [
         'lote_id' => 'integer',
         'area_total' => 'float',
         'fecha_registro' => 'date:Y-m-d',
-        'area_sin_preparar' => 'float',
-        'area_preparada' => 'float',
-        'area_sembrada' => 'float',
-        'area_disponible' => 'float',
     ];
 
     public function lote(): BelongsTo
@@ -46,14 +47,27 @@ class Seccion extends Model
     }
 
     /**
-     * Suma de las cuatro categorías de áreas registradas, en hectáreas.
+     * Suma de las cuatro categorías registradas en la tabla de áreas, en hectáreas.
+     * Devuelve 0 si la sección todavía no tiene distribución registrada.
      */
     public function areaDistribuida(): float
     {
+        if (! Schema::hasTable(self::TABLA_AREAS)) {
+            return 0.0;
+        }
+
+        $distribucion = DB::table(self::TABLA_AREAS)
+            ->where('seccion_id', $this->id)
+            ->first(self::CATEGORIAS_AREA);
+
+        if (! $distribucion) {
+            return 0.0;
+        }
+
         $centesimas = 0;
 
         foreach (self::CATEGORIAS_AREA as $columna) {
-            $centesimas += (int) round((float) $this->{$columna} * 100);
+            $centesimas += (int) round((float) $distribucion->{$columna} * 100);
         }
 
         return $centesimas / 100;

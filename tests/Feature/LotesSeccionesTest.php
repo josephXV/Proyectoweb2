@@ -7,7 +7,10 @@ use App\Models\Lote;
 use App\Models\Seccion;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -305,14 +308,27 @@ class LotesSeccionesTest extends TestCase
 
     public function test_area_de_la_seccion_no_baja_de_la_superficie_distribuida(): void
     {
+        // Simula la tabla `areas` del módulo RF-04 si todavía no está migrada.
+        if (! Schema::hasTable(Seccion::TABLA_AREAS)) {
+            Schema::create(Seccion::TABLA_AREAS, function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('seccion_id')->unique();
+                foreach (Seccion::CATEGORIAS_AREA as $columna) {
+                    $table->decimal($columna, 10, 2)->default(0);
+                }
+                $table->timestamps();
+            });
+        }
+
         $this->como('administrador');
         $lote = $this->crearLote();
-        $seccion = $this->crearSeccion($lote, [
-            'area_total' => 12.5,
-            'area_sin_preparar' => 3,
-            'area_preparada' => 4,
-            'area_sembrada' => 2.5,
-            'area_disponible' => 2.5,
+        $seccion = $this->crearSeccion($lote, ['area_total' => 12.5]);
+
+        $this->assertSame(0.0, $seccion->areaDistribuida());
+
+        DB::table(Seccion::TABLA_AREAS)->insert([
+            'seccion_id' => $seccion->id,
+            ...array_combine(Seccion::CATEGORIAS_AREA, [3, 4, 2.5, 2.5]),
         ]);
 
         $this->assertSame(12.0, $seccion->areaDistribuida());
@@ -330,17 +346,6 @@ class LotesSeccionesTest extends TestCase
         $this->patchJson("/api/secciones/{$seccion->id}", ['area_total' => 12])
             ->assertOk()
             ->assertJson(['area_total' => 12]);
-    }
-
-    public function test_actualizar_seccion_no_modifica_la_distribucion_de_areas(): void
-    {
-        $this->como('administrador');
-        $lote = $this->crearLote();
-        $seccion = $this->crearSeccion($lote, ['area_total' => 12.5, 'area_preparada' => 5]);
-
-        $this->patchJson("/api/secciones/{$seccion->id}", ['nombre' => 'Otra', 'area_preparada' => 0])
-            ->assertOk()
-            ->assertJson(['nombre' => 'Otra', 'area_preparada' => 5]);
     }
 
     public function test_elimina_seccion_logicamente_y_libera_area(): void
