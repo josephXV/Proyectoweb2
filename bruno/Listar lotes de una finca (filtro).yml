@@ -5,13 +5,23 @@ info:
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/lotes?finca_id=1
+  url: http://127.0.0.1:8000/api/lotes?finca_id={{finca_id}}
   headers:
     - name: Accept
       value: application/json
   auth:
     type: bearer
     token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.lengthOf(1);
+          expect(res.body[0].id).to.equal(Number(bru.getVar("lote_id")));
+        });
 
 settings:
   encodeUrl: true

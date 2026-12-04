@@ -1,7 +1,7 @@
 info:
   name: 00 Login administrador integracion RF04
   type: http
-  seq: 30
+  seq: 1
 
 http:
   method: POST

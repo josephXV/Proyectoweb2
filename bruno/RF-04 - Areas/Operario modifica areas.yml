@@ -1,11 +1,11 @@
 info:
   name: Operario modifica areas
   type: http
-  seq: 24
+  seq: 34
 
 http:
   method: PATCH
-  url: http://127.0.0.1:8000/api/secciones/1/areas
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/areas
   headers:
     - name: Accept
       value: application/json

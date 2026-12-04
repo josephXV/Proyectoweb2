@@ -17,6 +17,15 @@ http:
     type: bearer
     token: "{{token}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 422", function () {
+          expect(res.status).to.equal(422);
+          expect(res.body.errors).to.have.property("lote_id");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

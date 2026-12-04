@@ -14,13 +14,27 @@ http:
     data: |-
       {
         "nombre": "Finca La Esperanza",
-        "codigo": "F-001",
+        "codigo": "{{codigo_finca_prueba}}",
         "ubicacion": "Pital, San Carlos",
         "area_total": 120.5
       }
   auth:
     type: bearer
     token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("finca_id", res.body.id);
+        }
+    - type: tests
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.codigo).to.equal(bru.getVar("codigo_finca_prueba"));
+        });
 
 settings:
   encodeUrl: true

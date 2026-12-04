@@ -1,10 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\AreaController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FincaController;
 use App\Http\Controllers\Api\LoteController;
 use App\Http\Controllers\Api\SeccionController;
-use App\Http\Controllers\Api\AreaController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -44,7 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/fincas/{finca}/areas', [AreaController::class, 'porFinca']);
 
         Route::get('/secciones/condicion/{condicion}', [AreaController::class, 'porCondicion']);
-        
+
     });
 
     Route::middleware('permission:gestionar-estructura')->group(function () {

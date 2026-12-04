@@ -130,6 +130,87 @@ class LotesSeccionesTest extends TestCase
         $this->getJson('/api/lotes/999')->assertNotFound();
     }
 
+    public function test_estructura_exige_superficies_de_hasta_dos_decimales(): void
+    {
+        $this->como('administrador');
+        $lote = $this->crearLote();
+        $seccion = $this->crearSeccion($lote);
+
+        $this->patchJson("/api/fincas/{$this->finca->id}", ['area_total' => 100.001])
+            ->assertUnprocessable()->assertJsonValidationErrors('area_total');
+        $this->postJson("/api/fincas/{$this->finca->id}/lotes", [
+            'codigo' => 'L-DEC', 'nombre' => 'Lote de prueba', 'area_total' => 0.001,
+        ])->assertUnprocessable()->assertJsonValidationErrors('area_total');
+        $this->patchJson("/api/secciones/{$seccion->id}", ['area_total' => 10.001])
+            ->assertUnprocessable()->assertJsonValidationErrors('area_total');
+
+        $this->assertDatabaseHas('fincas', ['id' => $this->finca->id, 'area_total' => 100]);
+        $this->assertDatabaseMissing('lotes', ['codigo' => 'L-DEC']);
+        $this->assertDatabaseHas('secciones', ['id' => $seccion->id, 'area_total' => 10]);
+    }
+
+    public function test_padres_eliminados_dejan_la_estructura_fuera_de_consultas_y_actualizaciones(): void
+    {
+        $this->como('administrador');
+        $lote = $this->crearLote();
+        $seccion = $this->crearSeccion($lote);
+        $this->finca->delete();
+
+        $this->getJson('/api/lotes')->assertOk()->assertExactJson([]);
+        $this->getJson("/api/lotes/{$lote->id}")->assertNotFound();
+        $this->getJson("/api/lotes/{$lote->id}/secciones")->assertNotFound();
+        $this->patchJson("/api/lotes/{$lote->id}", ['area_total' => 39])->assertNotFound();
+
+        $this->getJson('/api/secciones')->assertOk()->assertExactJson([]);
+        $this->getJson("/api/secciones/{$seccion->id}")->assertNotFound();
+        $this->patchJson("/api/secciones/{$seccion->id}", ['area_total' => 9])->assertNotFound();
+        $this->postJson('/api/secciones', [
+            'lote_id' => $lote->id, 'codigo' => 'S-OTRA', 'nombre' => 'Sección de prueba', 'area_total' => 1,
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('lotes', ['id' => $lote->id, 'area_total' => 40]);
+        $this->assertDatabaseHas('secciones', ['id' => $seccion->id, 'area_total' => 10]);
+    }
+
+    public function test_migracion_conserva_las_areas_anteriores_al_retirar_las_columnas(): void
+    {
+        $lote = $this->crearLote();
+        $seccion = $this->crearSeccion($lote);
+        $sinDistribucion = $this->crearSeccion($lote, ['codigo' => 'S-SEGUNDA']);
+
+        (require database_path('migrations/2026_12_04_100000_add_distribucion_areas_to_secciones_table.php'))->up();
+        DB::table('secciones')->where('id', $seccion->id)->update(['area_preparada' => 2.5, 'area_sembrada' => 3.75]);
+
+        (require database_path('migrations/2026_12_04_105000_preserve_distribucion_areas.php'))->up();
+        (require database_path('migrations/2026_12_04_110000_remove_distribucion_areas_from_secciones_table.php'))->up();
+
+        $this->assertDatabaseHas('areas', ['seccion_id' => $seccion->id, 'area_preparada' => 2.5, 'area_sembrada' => 3.75]);
+        $this->assertDatabaseMissing('areas', ['seccion_id' => $sinDistribucion->id]);
+        $this->assertFalse(Schema::hasColumn('secciones', 'area_sembrada'));
+    }
+
+    public function test_migracion_detiene_una_distribucion_incompatible_sin_perder_datos(): void
+    {
+        $lote = $this->crearLote();
+        $primera = $this->crearSeccion($lote);
+        $segunda = $this->crearSeccion($lote, ['codigo' => 'S-SEGUNDA']);
+        $segunda->area()->create(['area_sembrada' => 4]);
+
+        (require database_path('migrations/2026_12_04_100000_add_distribucion_areas_to_secciones_table.php'))->up();
+        DB::table('secciones')->whereIn('id', [$primera->id, $segunda->id])->update(['area_sembrada' => 3]);
+
+        try {
+            (require database_path('migrations/2026_12_04_105000_preserve_distribucion_areas.php'))->up();
+            $this->fail('La migración debe detenerse si hay dos distribuciones distintas.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString("La sección {$segunda->id}", $e->getMessage());
+        }
+
+        $this->assertDatabaseHas('secciones', ['id' => $segunda->id, 'area_sembrada' => 3]);
+        $this->assertDatabaseHas('areas', ['seccion_id' => $segunda->id, 'area_sembrada' => 4]);
+        $this->assertDatabaseMissing('areas', ['seccion_id' => $primera->id]);
+    }
+
     public function test_actualiza_un_lote(): void
     {
         $this->como('administrador');

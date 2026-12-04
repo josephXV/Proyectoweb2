@@ -22,6 +22,14 @@ http:
     type: bearer
     token: "{{token_consultor}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 403", function () {
+          expect(res.status).to.equal(403);
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

@@ -1,0 +1,19 @@
+info:
+  name: 409 - Eliminar finca con lotes
+  type: http
+  seq: 26
+
+http:
+  method: DELETE
+  url: http://127.0.0.1:8000/api/fincas/{{finca_id}}
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 409", function () {
+          expect(res.status).to.equal(409);
+        });

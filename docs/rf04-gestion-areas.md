@@ -251,7 +251,7 @@ El detalle de las entidades y cardinalidades de los demás módulos se encuentra
 4. La suma y las comparaciones de superficie usan centésimas enteras para evitar errores de coma flotante al evaluar límites.
 5. El PATCH es parcial. El servicio calcula primero la distribución resultante combinando los valores enviados con los persistidos (o cero cuando aún no existe registro), y valida el resultado completo.
 6. La superficie sembrada resultante no puede ser inferior a la suma de `area_sembrada` de las unidades productivas de esa sección con `estado = activa`. Las unidades inactivas y las de otras secciones no se suman. Si no alcanza, el servidor devuelve `422` con el error asociado a `area_sembrada`; la distribución no cambia.
-7. El sistema trata las cuatro categorías como campos separados de distribución y suma cada una una vez. No redefine el significado de área disponible frente a área sin preparar; esa interpretación debe mantenerse pendiente de acuerdo del equipo.
+7. El terreno sin preparar ya se destinó al cultivo y requiere preparación. El terreno disponible permanece en reserva sin incorporarse al proceso. Las cuatro categorías son independientes y el total se calcula contando cada superficie una vez.
 8. Una sección cuyo lote o finca tenga `deleted_at` deja de ser consultable o modificable por los endpoints directos y no aparece en los resultados por condición. Los agregados de finca/lote operan sobre descendientes activos mediante las relaciones Eloquent.
 9. El estado administrativo (`activa`, `inactiva`, etc.) no equivale por sí mismo a borrado lógico; esta regla de RF-04 se refiere a `deleted_at`.
 
@@ -297,4 +297,4 @@ php artisan test
 
 La [revisión de integración](revision-entrega.md#consumo-comprobado-con-bruno) registra las pruebas de Laravel y Bruno, incluidas las comprobaciones de áreas y el recorrido entre RF-04 y RF-05.
 
-La colección Bruno se abre desde `bruno/` y luego `RF-04 - Areas/`. Los logins obtienen los tokens durante la ejecución; no se deben pegar tokens fijos en los archivos. Para el flujo de integración RF-04/RF-05, seguir los pasos numerados de [Colección Bruno del RF-04 en README](../README.md#colección-bruno-del-rf-04): crear/resolver la fixture por código, normalizar estructura con administrador, preparar la distribución con operario, registrar una unidad de 0.50 ha, probar 422 para 0.49 ha, aceptar 0.50 ha y restaurar el área sembrada a 5 ha.
+La colección Bruno se abre desde `bruno/` y luego `RF-04 - Areas/`. Ejecutar desde **00 Login administrador integración**. Los logins obtienen los tokens y la preparación establece los identificadores de los registros de prueba. El [README](../README.md#colección-bruno-del-rf-04) describe el recorrido de RF-04 con RF-05.

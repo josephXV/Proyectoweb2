@@ -5,13 +5,22 @@ info:
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/fincas/1
+  url: http://127.0.0.1:8000/api/fincas/{{finca_id}}
   headers:
     - name: Accept
       value: application/json
   auth:
     type: bearer
     token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.id).to.equal(Number(bru.getVar("finca_id")));
+        });
 
 settings:
   encodeUrl: true

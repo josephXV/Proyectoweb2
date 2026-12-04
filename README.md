@@ -245,7 +245,7 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 ## Reglas de negocio implementadas
 
 - El código de cada finca es único, incluso entre las eliminadas.
-- El área total debe ser mayor que cero.
+- El área total debe ser mayor que cero y admite hasta dos decimales.
 - El estado de una finca es `activa` o `inactiva`.
 - Al eliminar una finca, se marca como `inactiva` y se aplica borrado lógico: deja de aparecer en las consultas, pero sigue en la base de datos.
 
@@ -253,12 +253,13 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 
 - Un lote pertenece a una finca y una sección pertenece a un lote.
 - El código de un lote es único dentro de su finca, y el de una sección es único dentro de su lote (incluye los eliminados).
-- El área total debe ser mayor que cero.
+- El área total debe ser mayor que cero y admite hasta dos decimales.
 - La suma de las áreas de los lotes no puede superar el área total de la finca.
 - La suma de las áreas de las secciones no puede superar el área total del lote. Tampoco se puede reducir el área de un lote por debajo de la suma de sus secciones.
 - El área total de una sección no se puede reducir por debajo de la superficie ya distribuida (suma de las cuatro categorías registradas en la tabla `areas` del módulo RF-04). Si la sección no tiene distribución registrada, la superficie distribuida es 0.
 - El estado de un lote es `activo` o `inactivo`. El estado de utilización de una sección es `sin_uso`, `en_uso` o `inactiva`.
 - No se puede registrar un lote en una finca eliminada (404) ni una sección en un lote eliminado (422).
+- Si versiones anteriores dejaron lotes o secciones con un padre eliminado, se excluyen de los listados. Consultarlos o actualizarlos por identificador devuelve 404. Los registros se conservan en la base de datos.
 - Un lote no se cambia de finca ni una sección de lote: `finca_id` y `lote_id` no se aceptan al actualizar.
 - Al eliminar un lote o una sección se marca como inactivo y se aplica borrado lógico. Un lote con secciones activas no se puede eliminar (409): primero se eliminan sus secciones. El área de un registro eliminado queda libre.
 
@@ -272,35 +273,24 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 - La suma de las cuatro superficies no puede superar `area_total` de la sección. La comparación usa centésimas para mantener la precisión decimal.
 - La superficie resultante de `area_sembrada` no puede ser menor que la suma de `area_sembrada` de las unidades productivas con `estado = activa` de esa sección. La validación también aplica cuando un PATCH omite `area_sembrada`, conserva su valor previo y responde 422 asociado a ese campo si no alcanza la suma activa.
 - Al registrar una unidad, RF-05 suma las unidades activas y el área solicitada. El total debe caber en el área sembrada registrada por RF-04. Una sección sin distribución o con cero hectáreas sembradas devuelve 422 al intentar registrar una unidad.
-- La interpretación de `area_disponible` frente a `area_sin_preparar` no se redefine aquí; la implementación las trata como categorías separadas para validar la suma y queda pendiente confirmar su significado con el equipo.
+- Una superficie **sin preparar** ya se destinó al cultivo y espera labores de preparación. Una superficie **disponible** todavía está en reserva, sin incorporarse al proceso. Registrar cada superficie en una sola categoría.
 - Todas las rutas RF-04 requieren `auth:sanctum`. Administradores y operarios pueden actualizar con `gestionar-produccion`; consultores y los demás usuarios con `consultar` pueden leer. Los usuarios no autenticados reciben 401 y los autenticados sin permiso, 403.
 - Las cinco consultas directas por sección y el PATCH responden 404 si la sección, su lote o su finca fueron eliminados lógicamente. La consulta por condición excluye secciones cuyos padres fueron eliminados. Los resúmenes por lote y finca conservan la exclusión de descendientes eliminados.
 - Al reducir `secciones.area_total`, el controlador de secciones comprueba la distribución guardada en `areas` y la superficie de unidades productivas activas; esta regla es distinta de la validación del PATCH de áreas.
 
 ## Pruebas con Bruno
 
-1. En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`.
-2. Ejecutar **Login**: el token se guarda automáticamente en `{{token}}`.
-3. Ejecutar las demás solicitudes.
+En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`. Ejecutar la colección en una base local de pruebas. Por línea de comandos, desde `bruno`, ejecutar `npx --yes @usebruno/cli@4.4.0 run -r`.
 
-Para lotes y secciones, **Crear lote** y **Crear sección** guardan los identificadores en `{{lote_id}}` y `{{seccion_id}}`, que usan las demás solicitudes. Se incluyen casos de error 403, 404, 409 y 422.
-
-Para probar el error 403, ejecutar **Login** con `consultor@pina.test` (se guarda en `{{token_consultor}}`), correr la solicitud **403 - Consultor crea finca** y volver a iniciar sesión como administrador.
+Las solicitudes de la raíz crean su finca, lote y sección de prueba y guardan los identificadores recibidos. Los logins de administrador y consultor guardan sus tokens por separado. El recorrido verifica los permisos, los conflictos de borrado y el rechazo del token después de cerrar sesión.
 
 Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo** y **Consultas por etapa** se ejecutan por separado desde su solicitud de login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
 
 ### Colección Bruno del RF-04
 
-1. Iniciar el servidor local con `php artisan serve` y abrir la colección desde [bruno/](bruno/); después, seleccionar la carpeta [RF-04 - Areas/](<bruno/RF-04 - Areas>).
-2. Ejecutar [Login operario.yml](<bruno/RF-04 - Areas/Login operario.yml>) para guardar el token dinámico en `{{token_operario}}`. El login consultor de la colección obtiene `{{token_consultor}}` de la misma manera.
-3. Las solicitudes de los nueve endpoints RF-04 y los casos básicos siguen usando el escenario de demostración con identificadores `1` para sección, lote y finca. Requieren que existan recursos activos y una distribución compatible con el cuerpo enviado.
-4. Para la integración repetible con RF-05, ejecutar en este orden: [00 Login administrador integracion.yml](<bruno/RF-04 - Areas/00 Login administrador integracion.yml>); solicitudes 31 a 39 para crear o resolver por código reservado y normalizar la finca, lote y sección; [Login operario.yml](<bruno/RF-04 - Areas/Login operario.yml>); luego las solicitudes 40 a 45: preparar la distribución, registrar/reconocer la unidad, consultarla, probar el rechazo 422, aceptar la igualdad y restaurar el área sembrada.
-5. Las solicitudes de preparación usan `{{token_admin_rf04}}` para la estructura y `{{token_operario}}` para la producción. Guardan los IDs activos en `{{rf04_finca_id}}`, `{{rf04_lote_id}}` y `{{rf04_seccion_id}}`, encontrados mediante códigos únicos reservados `RF04-INT-FINCA`, `RF04-INT-LOTE` y `RF04-INT-SECC`; no fijan IDs ni modifican la sección 1.
-6. La preparación es repetible: los POST aceptan 201 al crear o 422 únicamente cuando el error corresponde al código duplicado; a continuación, los GET resuelven el recurso existente y guardan su ID. La finca y el lote se normalizan a activos; la sección se normaliza a 12.50 ha y en uso. Si la fixture fue eliminada lógicamente, no se puede resolver por las consultas activas: use códigos nuevos para una fixture distinta, sin restaurar ni alterar datos manualmente.
-7. El recorrido deja una distribución inicial de 3, 2.50, 5 y 2 ha en la sección RF-04 de 12.50 ha. Registra la unidad activa `RF04-UP-ACTIVA` de 0.50 ha; una consulta comprueba que es la única unidad activa de esa sección. Después se rechaza 0.49 ha (422), se acepta 0.50 ha (200) y se restaura `area_sembrada` a 5 ha.
-8. No registre otras unidades activas en esa sección reservada: la API no ofrece una operación de limpieza de unidades para reiniciar el escenario. El código duplicado evita nuevas filas en ejecuciones repetidas. Las solicitudes sin token y con token inválido son casos negativos intencionales; los tokens se obtienen mediante login y no se guardan en la colección.
+Ejecutar [RF-04 - Areas](<bruno/RF-04 - Areas>) desde **00 Login administrador integración**. La preparación crea o recupera los registros reservados de prueba mediante los códigos `RF04-INT-FINCA`, `RF04-INT-LOTE` y `RF04-INT-SECC`. Guarda sus identificadores dinámicamente y luego inicia sesión como operario para las operaciones de producción.
 
-La colección RF-04 contiene 40 solicitudes HTTP, incluidos los pasos reutilizables para preparar la fixture de integración. Las aserciones verifican códigos HTTP y contenido de respuesta en las consultas, validaciones y recorridos de autorización.
+La carpeta tiene 40 solicitudes con comprobaciones de consulta, validaciones y permisos. El recorrido de integración registra una unidad de 0.50 ha. Después comprueba que 0.49 ha se rechazan, que 0.50 ha se aceptan y restaura el área sembrada a 5 ha. Reservar esa sección para las pruebas de RF-04.
 
 ## Diagrama entidad-relación integrado
 
@@ -395,11 +385,67 @@ erDiagram
 
 `areas.seccion_id` es clave foránea y tiene restricción `UNIQUE`, por lo que existe como máximo una fila de áreas por sección. La tabla `areas` no tiene borrado lógico y es la única fuente de las cuatro superficies; `secciones` conserva únicamente su área total. Los códigos de lotes y secciones son únicos dentro de su padre. `historial_etapas` permite varias filas finalizadas, pero tiene un índice único parcial de SQLite que permite como máximo una etapa con estado `activa` por unidad productiva. Las cardinalidades reflejan las claves foráneas de las migraciones.
 
-## Dependencias de integración pendientes
+### Autenticación y permisos
 
-- **Migración de distribución:** `2026_12_04_110000_remove_distribucion_areas_from_secciones_table` elimina las cuatro columnas duplicadas y no copia sus valores a `areas`. Antes de aplicarla en una base que ya tenga valores no cero en esas columnas, hay que conciliarlos con la tabla `areas`.
-- **Bases anteriores a RF-04:** conservar las unidades y su historial. Registrar o conciliar en RF-04 la superficie sembrada real de las secciones con unidades activas antes de registrar más unidades.
-- **Reportes y límites:** falta integrar los endpoints consolidados de RF-06 y la limitación de solicitudes por usuario o cliente.
+```mermaid
+erDiagram
+    USERS ||--o{ PERSONAL_ACCESS_TOKENS : obtiene
+    USERS ||--o{ MODEL_HAS_ROLES : recibe
+    ROLES ||--o{ MODEL_HAS_ROLES : asigna
+    USERS ||--o{ MODEL_HAS_PERMISSIONS : recibe
+    PERMISSIONS ||--o{ MODEL_HAS_PERMISSIONS : asigna
+    ROLES ||--o{ ROLE_HAS_PERMISSIONS : agrupa
+    PERMISSIONS ||--o{ ROLE_HAS_PERMISSIONS : concede
+
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        string password
+    }
+    PERSONAL_ACCESS_TOKENS {
+        bigint id PK
+        bigint tokenable_id
+        string tokenable_type
+        string token UK
+        timestamp expires_at
+    }
+    ROLES {
+        bigint id PK
+        string name
+        string guard_name
+    }
+    PERMISSIONS {
+        bigint id PK
+        string name
+        string guard_name
+    }
+    MODEL_HAS_ROLES {
+        bigint role_id PK, FK
+        bigint model_id PK
+        string model_type PK
+    }
+    MODEL_HAS_PERMISSIONS {
+        bigint permission_id PK, FK
+        bigint model_id PK
+        string model_type PK
+    }
+    ROLE_HAS_PERMISSIONS {
+        bigint role_id PK, FK
+        bigint permission_id PK, FK
+    }
+```
+
+Sanctum relaciona los tokens con los usuarios mediante `tokenable_type` y `tokenable_id`. Spatie usa `model_type` y `model_id` para asignar roles y permisos. Esos pares identifican relaciones polimórficas en Laravel. Los permisos de las rutas se comprueban después de autenticar el usuario.
+
+## Actualización desde bases anteriores
+
+- `2026_12_04_105000_preserve_distribucion_areas` copia las distribuciones compatibles a `areas` antes de retirar las columnas duplicadas. Si las dos fuentes difieren o las hectáreas son incompatibles, se detiene para que se concilien los datos antes de continuar.
+- Si la eliminación de columnas ya se ejecutó y había valores que quedaron fuera de `areas`, recuperar la distribución desde un respaldo o cargarla con los datos reales. Las unidades y sus historiales permanecen en sus tablas.
+
+## Integración pendiente
+
+Quedan los endpoints consolidados de RF-06, la limitación de solicitudes y sus pruebas.
 
 ## Pruebas automáticas
 

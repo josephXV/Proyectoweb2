@@ -18,7 +18,7 @@ class LoteController extends Controller
             'estado' => ['sometimes', 'in:activo,inactivo'],
         ]);
 
-        return Lote::query()
+        return Lote::query()->whereHas('finca')
             ->when($request->filled('finca_id'), fn ($q) => $q->where('finca_id', $request->integer('finca_id')))
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->input('estado')))
             ->orderBy('id')
@@ -38,17 +38,21 @@ class LoteController extends Controller
 
     public function show(Lote $lote)
     {
-        return $lote->load('finca')->loadCount('secciones');
+        $lote->load('finca');
+        abort_unless($lote->finca, 404);
+
+        return $lote->loadCount('secciones');
     }
 
     public function update(Request $request, Lote $lote)
     {
+        $finca = $lote->finca()->firstOrFail();
         $datos = $request->validate($this->reglas($lote->finca_id, $lote));
 
         if (array_key_exists('area_total', $datos)) {
             $nuevaArea = (float) $datos['area_total'];
 
-            $this->validarAreaEnFinca($lote->finca, $nuevaArea, $lote);
+            $this->validarAreaEnFinca($finca, $nuevaArea, $lote);
 
             $areaSecciones = round((float) $lote->secciones()->sum('area_total'), 2);
 
@@ -80,6 +84,8 @@ class LoteController extends Controller
 
     public function secciones(Lote $lote)
     {
+        abort_unless($lote->finca()->exists(), 404);
+
         return $lote->secciones()->orderBy('id')->get();
     }
 
@@ -93,7 +99,7 @@ class LoteController extends Controller
                 Rule::unique('lotes')->where('finca_id', $fincaId)->ignore($lote),
             ],
             'nombre' => [$requerido, 'string', 'max:100'],
-            'area_total' => [$requerido, 'numeric', 'gt:0', 'max:99999999'],
+            'area_total' => [$requerido, 'numeric', 'decimal:0,2', 'gt:0', 'max:99999999'],
             'estado' => ['sometimes', 'in:activo,inactivo'],
             'finca_id' => ['prohibited'],
         ];

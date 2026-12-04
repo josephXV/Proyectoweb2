@@ -1,7 +1,7 @@
 info:
   name: 35 Resolver lote de integracion RF04
   type: http
-  seq: 35
+  seq: 6
 
 http:
   method: GET

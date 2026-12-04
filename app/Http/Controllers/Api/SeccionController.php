@@ -20,7 +20,7 @@ class SeccionController extends Controller
             'estado_utilizacion' => ['sometimes', 'in:sin_uso,en_uso,inactiva'],
         ]);
 
-        return Seccion::query()
+        return Seccion::query()->whereHas('lote.finca')
             ->when($request->filled('lote_id'), fn ($q) => $q->where('lote_id', $request->integer('lote_id')))
             ->when($request->filled('estado_utilizacion'), fn ($q) => $q->where('estado_utilizacion', $request->input('estado_utilizacion')))
             ->orderBy('id')
@@ -37,7 +37,7 @@ class SeccionController extends Controller
             ...$this->reglas($request->integer('lote_id')),
         ]);
 
-        $lote = Lote::findOrFail($datos['lote_id']);
+        $lote = Lote::query()->whereHas('finca')->findOrFail($datos['lote_id']);
         unset($datos['lote_id']);
 
         $this->validarAreaEnLote($lote, (float) $datos['area_total']);
@@ -51,6 +51,8 @@ class SeccionController extends Controller
 
     public function show(Seccion $seccion)
     {
+        abort_unless($seccion->lote()->whereHas('finca')->exists(), 404);
+
         return $seccion->load('lote');
     }
 
@@ -58,11 +60,12 @@ class SeccionController extends Controller
     {
         return DB::transaction(function () use ($request, $seccion): Seccion {
             $seccion = Seccion::query()->lockForUpdate()->findOrFail($seccion->id);
+            $lote = $seccion->lote()->whereHas('finca')->firstOrFail();
             $datos = $request->validate($this->reglas($seccion->lote_id, $seccion));
             $unidadesActivas = $seccion->unidadesProductivas()->where('estado', 'activa');
 
             if (array_key_exists('area_total', $datos)) {
-                $this->validarAreaEnLote($seccion->lote, (float) $datos['area_total'], $seccion);
+                $this->validarAreaEnLote($lote, (float) $datos['area_total'], $seccion);
                 $sembrada = (int) round((float) $unidadesActivas->sum('area_sembrada') * 100);
                 $total = (int) round((float) $datos['area_total'] * 100);
 
@@ -122,7 +125,7 @@ class SeccionController extends Controller
                 Rule::unique('secciones')->where('lote_id', $loteId)->ignore($seccion),
             ],
             'nombre' => [$requerido, 'string', 'max:100'],
-            'area_total' => [$requerido, 'numeric', 'gt:0', 'max:99999999'],
+            'area_total' => [$requerido, 'numeric', 'decimal:0,2', 'gt:0', 'max:99999999'],
             'estado_utilizacion' => ['sometimes', 'in:sin_uso,en_uso,inactiva'],
             'fecha_registro' => ['prohibited'],
         ];

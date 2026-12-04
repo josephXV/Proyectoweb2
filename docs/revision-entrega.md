@@ -2,7 +2,7 @@
 
 Fecha de revisión: 4 de diciembre de 2026.
 
-Revisión sobre `main` (`3da622a`) y el ajuste del límite sembrado de RF-05. El enunciado de Proyecto 01 pide cubrir RF-01 a RF-06, autenticación, permisos y limitación de solicitudes.
+Revisión sobre `main` (`3da622a`) con el ajuste del límite sembrado y las correcciones de integración. El enunciado de Proyecto 01 pide cubrir RF-01 a RF-06, autenticación, permisos y limitación de solicitudes.
 
 ## Resultado del aporte de Franklin
 
@@ -10,7 +10,7 @@ RF-05 tiene implementadas sus ocho operaciones: registrar y actualizar el catál
 
 RF-05 usa `areas.area_sembrada` al crear unidades. RF-04 comprueba el límite inverso al reducir el área sembrada. Las pruebas cubren el límite exacto, el exceso de 0.01 ha, una sección sin área sembrada registrada y las unidades inactivas.
 
-La suite integrada de Laravel aprobó 100 pruebas con 578 comprobaciones. Se aplicaron las migraciones a una base vacía y a una base anterior a RF-04 con una unidad y su historial. Las relaciones y los datos previos se conservaron. La distribución de las secciones anteriores debe cargarse con la superficie sembrada real.
+La suite integrada de Laravel aprobó 104 pruebas con 609 comprobaciones. Se aplicaron las migraciones a una base vacía y a bases con datos anteriores. Las distribuciones compatibles se trasladan a `areas` antes de retirar las columnas duplicadas. Si ya se retiraron, los registros de `areas` se conservan. Cuando la distribución anterior no está en la base, se carga a partir de los datos reales o de un respaldo.
 
 ## Consumo comprobado con Bruno
 
@@ -23,40 +23,38 @@ Se ejecutaron las solicitudes contra la API local con Bruno CLI 4.4.0, además d
 | Historial productivo | 25 | 26 |
 | Consultas por etapa | 24 | 30 |
 | RF-04 - Áreas | 40 | 45 |
-| Total con comprobaciones | 125 | 137 |
+| Estructura y acceso | 30 | 30 |
+| Total | 155 | 167 |
 
-La ejecución recursiva envió 152 solicitudes. Las 27 solicitudes en la raíz para autenticación, fincas, lotes y secciones no tienen comprobación automática de su respuesta. Varias dependen de identificadores fijos o de un login manual, por lo que deben revisarse por separado.
+La ejecución recursiva aprobó 155 solicitudes y 167 comprobaciones en dos recorridos consecutivos sobre la misma base. Todas las solicitudes verifican su respuesta. La estructura y las áreas preparan sus registros y guardan sus identificadores y tokens como variables.
 
 Los códigos 401, 403, 404, 409 y 422 son resultados esperados de los casos de error, no solicitudes fallidas. Las pruebas están en bloques `type: tests`, de manera que Bruno las registra en su resumen. Las variables de token se expresan como cadenas YAML entre comillas.
 
 Para repetir las pruebas, iniciar la API como indica el README, abrir la colección `bruno` y ejecutar cada carpeta desde su solicitud de login. También se pueden ejecutar desde esa carpeta con:
 
 ```bash
-npx --yes @usebruno/cli@4.4.0 run "Etapas productivas"
-npx --yes @usebruno/cli@4.4.0 run "Unidades productivas"
-npx --yes @usebruno/cli@4.4.0 run "Historial productivo"
-npx --yes @usebruno/cli@4.4.0 run "Consultas por etapa"
+npx --yes @usebruno/cli@4.4.0 run -r
 ```
 
 Estas ejecuciones crean datos ficticios en la base local. No deben ejecutarse sobre una base de producción. La instalación temporal de la herramienta de pruebas no forma parte de las dependencias de la API.
 
-## Qué falta del equipo
+## Estado por módulo
 
-| Responsable | Avance publicado | Pendiente de integración o entrega |
-|---|---|---|
-| Diana | RF-01, autenticación y permisos. Se confirmó el rechazo al reducir una finca por debajo de sus lotes (422) o eliminarla con lotes (409) | Coordinar la revisión de lotes cuyo padre fue eliminado con versiones anteriores. |
-| Joseph | RF-02 y RF-03 con el filtro por condición y la consulta de áreas de RF-04 | El alta de un lote todavía acepta 0.001 ha. Actualizar el área de un lote cuyo padre ya estaba eliminado devuelve 500. |
-| Emesis | RF-04, con validación de distribución y resumen por sección, lote y finca | Acordar la distinción entre área sin preparar y disponible. Se confirmó que la migración retira las columnas de distribución anteriores sin copiar los valores a `areas`. |
-| Franklin | RF-05 y ajuste del límite sembrado al registrar unidades | Llevar el ajuste a la versión de entrega y repetir la demostración integrada. |
-| Jairo | Los resúmenes de áreas y por etapa están disponibles para construir RF-06 | Publicar los reportes consolidados, el límite de solicitudes y sus pruebas. |
+| Responsable | Estado en la versión revisada |
+|---|---|
+| Diana | RF-01, autenticación y permisos. Se verificaron reducción y borrado de fincas, permisos del consultor y revocación del token. |
+| Joseph | RF-02 y RF-03 verificados. Se limitan las áreas a dos decimales y se devuelve 404 si se intenta consultar o actualizar un descendiente de un padre eliminado. |
+| Emesis | RF-04 integrado y probado por sección, lote, finca y condición. La actualización protege las unidades activas y la migración conserva las distribuciones compatibles. |
+| Franklin | RF-05 integrado y probado con límite de área sembrada y conservación de etapas e historial. |
+| Jairo | Pendientes los reportes consolidados de RF-06, la limitación de solicitudes y sus pruebas. |
 
 ## Rúbrica de entrega
 
 - **Código fuente y endpoints (30 puntos).** RF-01 a RF-05 están cubiertos. Faltan el resumen productivo de una finca y los reportes de áreas y producción consolidados de RF-06. El mecanismo de creación de la base está en las migraciones.
-- **Diagrama entidad-relación (10 puntos).** El README describe la estructura productiva con la tabla `areas`. Queda por incorporar las tablas de autenticación y permisos si se entrega un diagrama de toda la solución.
+- **Diagrama entidad-relación (10 puntos).** El README documenta la estructura productiva, la tabla `areas` y las relaciones de usuarios, tokens, roles y permisos.
 - **Documentación de endpoints (5 puntos).** Hay documentación y ejemplos de los endpoints publicados. Agregar los contratos de RF-06 y la respuesta del límite de solicitudes.
-- **Bruno (2.5 puntos).** Las carpetas RF-04 y RF-05 tienen comprobaciones. Agregar preparación reproducible y comprobaciones a las solicitudes de la raíz y casos de los reportes.
-- **Documento técnico (2.5 puntos).** El README y las guías explican las reglas y relaciones actuales. Falta reunir las decisiones y reglas de RF-06 y aclarar cómo se distingue el terreno disponible del que está sin preparar.
+- **Bruno (2.5 puntos).** Los recorridos publicados son repetibles y verifican sus respuestas. Quedan por agregar los del reporte y el límite de solicitudes.
+- **Documento técnico (2.5 puntos).** El README y las guías explican las relaciones, reglas de negocio y la distinción entre superficies sin preparar y disponibles. Agregar las decisiones de RF-06 cuando se incorpore.
 - **Defensa (50 puntos).** El guion de RF-05 está listo. La demostración grupal debe incluir la actualización de áreas, la siembra, el historial y los reportes cuando estén integrados.
 
 ## Recorrido recomendado para estudiar el código
