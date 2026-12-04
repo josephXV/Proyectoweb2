@@ -13,6 +13,14 @@ http:
     type: bearer
     token: "{{token_operario}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Devuelve 404 para una seccion inexistente", function () {
+          expect(res.status).to.equal(404);
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

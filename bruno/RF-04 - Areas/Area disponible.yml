@@ -13,6 +13,16 @@ http:
     type: bearer
     token: "{{token_operario}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Consulta el area disponible con HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data.condicion).to.equal("disponible");
+          expect(res.body.data.area_disponible).to.be.a("number");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

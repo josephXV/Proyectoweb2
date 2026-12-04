@@ -1,0 +1,37 @@
+info:
+  name: 38 Resolver seccion de integracion RF04
+  type: http
+  seq: 38
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/lotes/{{rf04_lote_id}}/secciones
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const seccion = res.body.find((item) => item.codigo === "RF04-INT-SECC");
+        if (seccion) {
+          bru.setVar("rf04_seccion_id", seccion.id);
+        }
+    - type: tests
+      code: |-
+        test("Encuentra la seccion activa de integracion", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.be.an("array");
+          expect(res.body.find((item) => item.codigo === "RF04-INT-SECC")).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

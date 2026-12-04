@@ -21,6 +21,15 @@ http:
     type: bearer
     token: "{{token_consultor}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Impide al consultor modificar areas", function () {
+          expect(res.status).to.equal(403);
+          expect(res.body).to.have.property("message");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

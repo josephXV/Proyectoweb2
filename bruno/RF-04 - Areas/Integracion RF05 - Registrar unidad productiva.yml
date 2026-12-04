@@ -1,7 +1,7 @@
 info:
   name: Integracion RF05 - Registrar unidad productiva
   type: http
-  seq: 25
+  seq: 41
 
 http:
   method: POST
@@ -15,7 +15,7 @@ http:
     type: json
     data: |-
       {
-        "seccion_id": 1,
+        "seccion_id": "{{rf04_seccion_id}}",
         "codigo": "RF04-UP-ACTIVA",
         "nombre": "Unidad de integracion RF04",
         "area_sembrada": 0.5,
@@ -31,7 +31,7 @@ runtime:
       code: |-
         test("Crea la unidad o reconoce el codigo ya registrado", function () {
           if (res.status === 201) {
-            expect(res.body.seccion_id).to.equal(1);
+            expect(res.body.seccion_id).to.equal(Number(bru.getVar("rf04_seccion_id")));
             expect(res.body.codigo).to.equal("RF04-UP-ACTIVA");
             expect(res.body.area_sembrada).to.equal("0.50");
           } else {

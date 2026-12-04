@@ -13,6 +13,17 @@ http:
     type: bearer
     token: "{{token_operario}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Consulta el resumen de finca con HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data).to.have.property("finca_id");
+          expect(res.body.data).to.have.property("area_total_secciones");
+          expect(res.body.data).to.have.property("area_sembrada");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

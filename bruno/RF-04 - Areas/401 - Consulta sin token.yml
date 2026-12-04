@@ -11,6 +11,15 @@ http:
       value: application/json
   auth: none
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Rechaza la consulta sin autenticacion", function () {
+          expect(res.status).to.equal(401);
+          expect(res.body).to.have.property("message");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

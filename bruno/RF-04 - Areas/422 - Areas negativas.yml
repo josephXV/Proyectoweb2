@@ -21,6 +21,15 @@ http:
     type: bearer
     token: "{{token_operario}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Rechaza superficies negativas con HTTP 422", function () {
+          expect(res.status).to.equal(422);
+          expect(res.body.errors).to.have.property("area_sin_preparar");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

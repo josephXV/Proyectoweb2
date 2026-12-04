@@ -1,0 +1,45 @@
+info:
+  name: 31 Crear finca de integracion RF04
+  type: http
+  seq: 31
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/fincas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Finca integracion RF04",
+        "codigo": "RF04-INT-FINCA",
+        "ubicacion": "Pital, San Carlos",
+        "area_total": 100
+      }
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Crea la finca o reconoce solamente el codigo duplicado", function () {
+          if (res.status === 201) {
+            expect(res.body.codigo).to.equal("RF04-INT-FINCA");
+          } else {
+            expect(res.status).to.equal(422);
+            expect(res.body.errors).to.have.property("codigo");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

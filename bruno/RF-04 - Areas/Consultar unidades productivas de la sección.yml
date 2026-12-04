@@ -1,11 +1,11 @@
 info:
   name: Consultar unidades productivas de la sección
   type: http
-  seq: 26
+  seq: 42
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/secciones/1/unidades-productivas
+  url: http://127.0.0.1:8000/api/secciones/{{rf04_seccion_id}}/unidades-productivas
   headers:
     - name: Accept
       value: application/json
@@ -23,10 +23,13 @@ runtime:
         test("Devuelve una lista JSON", function () {
           expect(res.body).to.be.an("array");
         });
-        test("La unidad de integración existente conserva su superficie", function () {
+        test("La unidad de integracion existente conserva su superficie y es la unica activa", function () {
           const unidad = res.body.find((item) => item.codigo === "RF04-UP-ACTIVA");
           expect(unidad).to.exist;
           expect(unidad.area_sembrada).to.equal("0.50");
+          const activas = res.body.filter((item) => item.estado === "activa");
+          expect(activas).to.have.lengthOf(1);
+          expect(activas[0].codigo).to.equal("RF04-UP-ACTIVA");
         });
 
 settings:

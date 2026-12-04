@@ -13,6 +13,15 @@ http:
     type: bearer
     token: "{{token_operario}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Rechaza una condicion invalida y enumera las validas", function () {
+          expect(res.status).to.equal(422);
+          expect(res.body.condiciones_validas).to.be.an("array");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

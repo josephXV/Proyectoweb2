@@ -15,10 +15,12 @@ http:
 
 runtime:
   scripts:
-    - type: after-response
+    - type: tests
       code: |-
-        test("Devuelve HTTP 200", function () {
-          expect(res.getStatus()).to.equal(200);
+        test("Consulta el area sin preparar con HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data.condicion).to.equal("sin-preparar");
+          expect(res.body.data.area_sin_preparar).to.be.a("number");
         });
 
 settings:

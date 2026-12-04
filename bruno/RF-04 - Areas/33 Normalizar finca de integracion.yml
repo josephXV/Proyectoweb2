@@ -1,0 +1,40 @@
+info:
+  name: 33 Normalizar finca de integracion RF04
+  type: http
+  seq: 33
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/fincas/{{rf04_finca_id}}
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_total": 100,
+        "estado": "activa"
+      }
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Finca normalizada HTTP 200 y activa", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.codigo).to.equal("RF04-INT-FINCA");
+          expect(res.body.estado).to.equal("activa");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

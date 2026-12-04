@@ -13,6 +13,15 @@ http:
     type: bearer
     token: "{{token_consultor}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Consultor consulta areas con HTTP 200", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data).to.have.property("area_total");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

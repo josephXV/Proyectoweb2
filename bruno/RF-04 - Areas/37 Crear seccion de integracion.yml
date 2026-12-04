@@ -1,0 +1,46 @@
+info:
+  name: 37 Crear seccion de integracion RF04
+  type: http
+  seq: 37
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/secciones
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "lote_id": "{{rf04_lote_id}}",
+        "codigo": "RF04-INT-SECC",
+        "nombre": "Seccion integracion RF04",
+        "area_total": 12.5
+      }
+  auth:
+    type: bearer
+    token: "{{token_admin_rf04}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Crea la seccion o reconoce solamente el codigo duplicado", function () {
+          if (res.status === 201) {
+            expect(res.body.codigo).to.equal("RF04-INT-SECC");
+            expect(res.body.lote_id).to.equal(Number(bru.getVar("rf04_lote_id")));
+          } else {
+            expect(res.status).to.equal(422);
+            expect(res.body.errors).to.have.property("codigo");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

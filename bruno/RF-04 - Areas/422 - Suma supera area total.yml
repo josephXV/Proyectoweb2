@@ -24,6 +24,15 @@ http:
     type: bearer
     token: "{{token_operario}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Rechaza una suma mayor al area total con HTTP 422", function () {
+          expect(res.status).to.equal(422);
+          expect(res.body.errors).to.have.property("areas");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0
