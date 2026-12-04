@@ -71,6 +71,14 @@ class SeccionController extends Controller
                         'area_total' => ['El área de la sección no puede ser menor que la de sus unidades sembradas activas.'],
                     ]);
                 }
+
+                $distribuida = $seccion->areaDistribuida();
+
+                if ($total < (int) round($distribuida * 100)) {
+                    throw ValidationException::withMessages([
+                        'area_total' => ["El área de la sección no puede ser menor que la superficie ya distribuida ($distribuida ha)."],
+                    ]);
+                }
             }
 
             if (isset($datos['estado_utilizacion']) && $datos['estado_utilizacion'] !== 'en_uso'

@@ -303,6 +303,46 @@ class LotesSeccionesTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('lote_id');
     }
 
+    public function test_area_de_la_seccion_no_baja_de_la_superficie_distribuida(): void
+    {
+        $this->como('administrador');
+        $lote = $this->crearLote();
+        $seccion = $this->crearSeccion($lote, [
+            'area_total' => 12.5,
+            'area_sin_preparar' => 3,
+            'area_preparada' => 4,
+            'area_sembrada' => 2.5,
+            'area_disponible' => 2.5,
+        ]);
+
+        $this->assertSame(12.0, $seccion->areaDistribuida());
+
+        $this->patchJson("/api/secciones/{$seccion->id}", ['area_total' => 10])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('area_total');
+
+        $this->patchJson("/api/secciones/{$seccion->id}", ['area_total' => 11.99])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('area_total');
+
+        $this->assertSame(12.5, $seccion->fresh()->area_total);
+
+        $this->patchJson("/api/secciones/{$seccion->id}", ['area_total' => 12])
+            ->assertOk()
+            ->assertJson(['area_total' => 12]);
+    }
+
+    public function test_actualizar_seccion_no_modifica_la_distribucion_de_areas(): void
+    {
+        $this->como('administrador');
+        $lote = $this->crearLote();
+        $seccion = $this->crearSeccion($lote, ['area_total' => 12.5, 'area_preparada' => 5]);
+
+        $this->patchJson("/api/secciones/{$seccion->id}", ['nombre' => 'Otra', 'area_preparada' => 0])
+            ->assertOk()
+            ->assertJson(['nombre' => 'Otra', 'area_preparada' => 5]);
+    }
+
     public function test_elimina_seccion_logicamente_y_libera_area(): void
     {
         $this->como('administrador');

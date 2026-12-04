@@ -187,6 +187,7 @@ Responde `201 Created`. El `estado_utilizacion` inicial es `sin_uso` y la fecha 
 - El área total debe ser mayor que cero.
 - La suma de las áreas de los lotes no puede superar el área total de la finca.
 - La suma de las áreas de las secciones no puede superar el área total del lote. Tampoco se puede reducir el área de un lote por debajo de la suma de sus secciones.
+- El área total de una sección no se puede reducir por debajo de la superficie ya distribuida (suma de `area_sin_preparar`, `area_preparada`, `area_sembrada` y `area_disponible`). Estas columnas inician en 0 y se registran con el módulo de áreas (RF-04), no al actualizar la sección.
 - El estado de un lote es `activo` o `inactivo`. El estado de utilización de una sección es `sin_uso`, `en_uso` o `inactiva`.
 - No se puede registrar un lote en una finca eliminada (404) ni una sección en un lote eliminado (422).
 - Un lote no se cambia de finca ni una sección de lote: `finca_id` y `lote_id` no se aceptan al actualizar.
@@ -227,6 +228,10 @@ erDiagram
         string nombre
         decimal area_total "hectáreas"
         enum estado_utilizacion "sin_uso | en_uso | inactiva"
+        decimal area_sin_preparar "RF-04"
+        decimal area_preparada "RF-04"
+        decimal area_sembrada "RF-04"
+        decimal area_disponible "RF-04"
         date fecha_registro
         timestamp deleted_at "borrado lógico"
     }
