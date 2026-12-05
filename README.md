@@ -2,7 +2,7 @@
 
 Proyecto 01 del curso ITI-621, Tecnologías y Sistemas Web III (UTN, Sede Regional San Carlos).
 
-API REST para administrar la estructura física y productiva de una empresa dedicada al cultivo de piña: fincas, lotes, secciones, áreas y etapas productivas.
+API REST para administrar la estructura física y productiva de una empresa dedicada al cultivo de piña: fincas, lotes, secciones, áreas, etapas productivas y reportes consolidados.
 
 ## Integrantes y módulos
 
@@ -12,7 +12,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 | Joseph González Bello | Lotes y secciones | Listo |
 | Emesis Mairena Sevilla | Áreas | RF-04 implementado e integrado con lotes, secciones y unidades sembradas |
 | Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Las unidades usan el límite de área sembrada de RF-04 |
-| Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | Pendiente |
+| Jairo Herrera Romero | Reportes, rate limit, errores y pruebas | RF-06, limitación de solicitudes y errores en español implementados |
 
 ## Tecnologías
 
@@ -118,6 +118,14 @@ Accept: application/json
 | GET | `/api/fincas/{finca}/areas` | Consultar resumen de áreas de la finca (`AreaController@porFinca`) | `consultar` |
 | GET | `/api/secciones/condicion/{condicion}` | Listar secciones por condición (`AreaController@porCondicion`) | `consultar` |
 | PATCH | `/api/secciones/{seccion}/areas` | Registrar o actualizar parcialmente la distribución (`AreaController@update`) | `gestionar-produccion` |
+| GET | `/api/fincas/{finca}/resumen` | Resumen productivo de una finca (`ReporteController@resumenFinca`) | `consultar` |
+| GET | `/api/reportes/areas-por-finca` | Distribución de áreas por finca, con totales (`ReporteController@areasPorFinca`) | `consultar` |
+| GET | `/api/reportes/areas-por-lote` | Distribución de áreas por lote, filtro `?finca_id=` (`ReporteController@areasPorLote`) | `consultar` |
+| GET | `/api/reportes/areas-por-seccion` | Distribución de áreas por sección, filtros `?finca_id=` y `?lote_id=` (`ReporteController@areasPorSeccion`) | `consultar` |
+| GET | `/api/reportes/totales-areas` | Hectáreas preparadas, sembradas, pendientes de preparación y disponibles (`ReporteController@totalesAreas`) | `consultar` |
+| GET | `/api/reportes/produccion-por-etapa` | Secciones, unidades y área sembrada por etapa productiva (`ReporteController@produccionPorEtapa`) | `consultar` |
+
+Los endpoints de etapas, unidades productivas e historial (RF-05) se detallan en las guías enlazadas abajo. Los reportes (RF-06), la limitación de solicitudes y el formato de errores están en el [documento técnico de RF-06](docs/rf06-reportes-limites-errores.md).
 
 ### Etapas productivas
 
@@ -239,8 +247,25 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 | 401 | Sin autenticación o credenciales incorrectas |
 | 403 | Autenticado, pero sin permiso |
 | 404 | Recurso no encontrado |
+| 405 | Método HTTP no permitido para la ruta |
 | 409 | Conflicto (por ejemplo, eliminar un lote que todavía tiene secciones) |
 | 422 | Datos no válidos |
+| 429 | Demasiadas solicitudes (ver límites abajo) |
+| 500 | Error interno; con `APP_DEBUG=false` no expone detalles |
+| 503 | API en mantenimiento |
+
+Los errores responden `{"message": "..."}` en español; los 422 agregan `errors` por campo. Los mensajes de Laravel en inglés y la traza de depuración ya no aparecen en los errores HTTP. Solo un 500 con `APP_DEBUG=true` conserva la depuración de Laravel.
+
+### Limitación de solicitudes
+
+| Límite | Valor por defecto | Variable de `.env` |
+|---|---:|---|
+| Solicitudes por minuto de cada usuario autenticado | 300 | `API_RATE_LIMIT` |
+| Solicitudes por minuto a `POST /api/login` por IP | 60 | `LOGIN_RATE_LIMIT` |
+| Intentos fallidos de login por correo e IP antes de bloquear | 5 | `LOGIN_MAX_ATTEMPTS` |
+| Duración del bloqueo, en segundos | 60 | `LOGIN_LOCKOUT_SECONDS` |
+
+Las respuestas autenticadas incluyen `X-RateLimit-Limit` y `X-RateLimit-Remaining`. Al superar un límite se responde 429 con `Retry-After` y el mensaje `Demasiadas solicitudes. Intente de nuevo en N segundos.`
 
 ## Reglas de negocio implementadas
 
@@ -284,7 +309,7 @@ En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`. Ejecutar la
 
 Las solicitudes de la raíz crean su finca, lote y sección de prueba y guardan los identificadores recibidos. Los logins de administrador y consultor guardan sus tokens por separado. El recorrido verifica los permisos, los conflictos de borrado y el rechazo del token después de cerrar sesión.
 
-Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo** y **Consultas por etapa** se ejecutan por separado desde su solicitud de login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
+Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo**, **Consultas por etapa** y **Reportes y limites** se ejecutan por separado desde su solicitud de login. **Reportes y limites** comprueba los seis reportes con valores exactos, los errores en español y el bloqueo 429 del login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
 
 ### Colección Bruno del RF-04
 
@@ -443,9 +468,16 @@ Sanctum relaciona los tokens con los usuarios mediante `tokenable_type` y `token
 - `2026_12_04_105000_preserve_distribucion_areas` copia las distribuciones compatibles a `areas` antes de retirar las columnas duplicadas. Si las dos fuentes difieren o las hectáreas son incompatibles, se detiene para que se concilien los datos antes de continuar.
 - Si la eliminación de columnas ya se ejecutó y había valores que quedaron fuera de `areas`, recuperar la distribución desde un respaldo o cargarla con los datos reales. Las unidades y sus historiales permanecen en sus tablas.
 
-## Integración pendiente
+### Reportes (RF-06)
 
-Quedan los endpoints consolidados de RF-06, la limitación de solicitudes y sus pruebas.
+- Los reportes no almacenan datos: el total sembrado sale de `areas.area_sembrada` (RF-04) y el reparto por etapa, de la etapa vigente de las unidades en producción (RF-05).
+- Los reportes de áreas incluyen fincas, lotes y secciones no eliminados, igual que los resúmenes de RF-04. El de producción por etapa solo cuenta estructura activa, de modo que una sección sin área sembrada no aparece en producción.
+- Las hectáreas se suman en centésimas y se devuelven como números con dos decimales.
+- Los reportes de áreas informan también el área sin asignar a lotes (`area_sin_lotes`) y la de lotes sin seccionar (`area_sin_seccionar`).
+
+## Integración
+
+RF-01 a RF-06, la autenticación, los permisos y la limitación de solicitudes están integrados.
 
 ## Pruebas automáticas
 
@@ -453,6 +485,8 @@ Quedan los endpoints consolidados de RF-06, la limitación de solicitudes y sus 
 php artisan test tests/Feature/AreaAuthorizationTest.php tests/Feature/AreaResourceQueriesTest.php tests/Feature/AreaProductionIntegrationTest.php
 php artisan test
 ```
+
+`ReporteTest`, `LimiteSolicitudesTest` y `ManejoErroresTest` cubren RF-06, la limitación de solicitudes y el formato de errores.
 
 Las tres pruebas Feature propias de RF-04 cubren autorización, consultas de recursos e integración con RF-05. `phpunit.xml` usa SQLite en memoria y `RefreshDatabase`.
 

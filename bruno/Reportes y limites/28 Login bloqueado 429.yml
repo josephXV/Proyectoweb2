@@ -1,0 +1,30 @@
+info:
+  name: 28 Login bloqueado 429
+  type: http
+  seq: 29
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/login
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{correo_reporte_bloqueo}}",
+        "password": "clave-incorrecta"
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 429 tras cinco intentos fallidos", function () {
+          expect(res.status).to.equal(429);
+          expect(Number(res.getHeader("retry-after"))).to.be.above(0);
+          expect(res.body.message).to.match(/^Demasiadas solicitudes\. Intente de nuevo en \d+ segundos\.$/);
+        });

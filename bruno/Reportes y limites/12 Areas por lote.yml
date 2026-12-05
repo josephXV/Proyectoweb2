@@ -1,0 +1,32 @@
+info:
+  name: 12 Areas por lote
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/reportes/areas-por-lote?finca_id={{finca_reporte_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Distribuye las áreas del lote de la finca", function () {
+          const lote = res.body.data.lotes[0];
+          expect(res.body.data.lotes).to.have.lengthOf(1);
+          expect(lote.lote_id).to.equal(Number(bru.getVar("lote_reporte_id")));
+          expect(lote.area_total_lote).to.equal(40);
+          expect(lote.area_preparada).to.equal(2);
+          expect(lote.area_sembrada).to.equal(5);
+          expect(lote.area_disponible).to.equal(1);
+          expect(lote.area_sin_seccionar).to.equal(30);
+        });

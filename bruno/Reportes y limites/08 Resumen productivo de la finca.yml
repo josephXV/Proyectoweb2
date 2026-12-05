@@ -1,0 +1,44 @@
+info:
+  name: 08 Resumen productivo de la finca
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/fincas/{{finca_reporte_id}}/resumen
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Resume la estructura y las áreas de RF-04", function () {
+          const areas = res.body.data.areas;
+          expect(res.body.data.finca.id).to.equal(Number(bru.getVar("finca_reporte_id")));
+          expect(areas.cantidad_lotes).to.equal(1);
+          expect(areas.cantidad_secciones).to.equal(1);
+          expect(areas.area_sembrada).to.equal(5);
+          expect(areas.total_distribuido).to.equal(8);
+          expect(areas.area_sin_clasificar).to.equal(2);
+          expect(areas.area_sin_lotes).to.equal(60);
+          expect(areas.area_sin_seccionar).to.equal(30);
+        });
+        test("Reparte la producción por etapa vigente", function () {
+          const produccion = res.body.data.produccion;
+          const etapa = produccion.etapas.find((e) => e.etapa_productiva_id === Number(bru.getVar("etapa_reporte_id")));
+          expect(etapa.cantidad_unidades).to.equal(1);
+          expect(etapa.cantidad_secciones).to.equal(1);
+          expect(etapa.area_sembrada).to.equal(3);
+          expect(produccion.totales.area_sembrada_registrada).to.equal(5);
+          expect(produccion.totales.area_en_unidades).to.equal(3);
+          expect(produccion.totales.area_sembrada_sin_unidades).to.equal(2);
+          expect(produccion.totales.unidades_sin_etapa).to.equal(0);
+        });

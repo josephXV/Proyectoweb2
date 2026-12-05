@@ -1,0 +1,23 @@
+info:
+  name: 21 Metodo no permitido 405
+  type: http
+  seq: 22
+
+http:
+  method: DELETE
+  url: http://127.0.0.1:8000/api/reportes/areas-por-finca
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 405 en español", function () {
+          expect(res.status).to.equal(405);
+          expect(res.body.message).to.equal("El método HTTP no está permitido para esta ruta.");
+        });

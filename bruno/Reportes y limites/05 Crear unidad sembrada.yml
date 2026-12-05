@@ -1,0 +1,39 @@
+info:
+  name: 05 Crear unidad sembrada
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/unidades-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seccion_id": "{{seccion_reporte_id}}",
+        "codigo": "UP-R",
+        "nombre": "Siembra reportes",
+        "area_sembrada": 3,
+        "fecha_siembra": "2026-11-01"
+      }
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("unidad_reporte_id", res.body.id);
+        }
+    - type: tests
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

@@ -1,0 +1,34 @@
+info:
+  name: 13 Areas por seccion
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/reportes/areas-por-seccion?lote_id={{lote_reporte_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Distribuye las áreas de la sección", function () {
+          const seccion = res.body.data.secciones[0];
+          expect(res.body.data.secciones).to.have.lengthOf(1);
+          expect(seccion.seccion_id).to.equal(Number(bru.getVar("seccion_reporte_id")));
+          expect(seccion.area_total).to.equal(10);
+          expect(seccion.area_sin_preparar).to.equal(0);
+          expect(seccion.area_preparada).to.equal(2);
+          expect(seccion.area_sembrada).to.equal(5);
+          expect(seccion.area_disponible).to.equal(1);
+          expect(seccion.area_sin_clasificar).to.equal(2);
+          expect(seccion.distribucion_registrada).to.equal(true);
+        });

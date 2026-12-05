@@ -130,6 +130,6 @@ Se comprueban permisos, varias unidades por sección, superficies parciales, dis
 
 En Bruno ejecutar **Consultas por etapa** desde `00 Login administrador`. La carpeta prepara sus propios datos, realiza un cambio de etapa y registra otra superficie. Comprueba una sección con dos unidades y 5.50 ha, la ausencia de producción en la fase histórica y los permisos. Utiliza identificadores y tokens propios con el sufijo `consulta`. La carpeta puede repetirse desde el principio; genera otros códigos y nombres de prueba. Los casos usan fechas de noviembre de 2026 y conservan esos datos de prueba en la base local.
 
-## Integración pendiente
+## Integración con RF-06
 
-Las hectáreas de las unidades se asignan a etapas dentro del área sembrada que registra RF-04. Para construir RF-06, usar RF-04 para el total sembrado y RF-05 para distribuir por etapa vigente la superficie de las unidades. Quedan pendientes los endpoints consolidados y la limitación de solicitudes.
+Las hectáreas de las unidades se asignan a etapas dentro del área sembrada que registra RF-04. Para construir RF-06, usar RF-04 para el total sembrado y RF-05 para distribuir por etapa vigente la superficie de las unidades. RF-06 aplica esta regla en `GET /api/reportes/produccion-por-etapa` y `GET /api/fincas/{finca}/resumen`; ver `docs/rf06-reportes-limites-errores.md`.

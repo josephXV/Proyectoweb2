@@ -46,16 +46,16 @@ Estas ejecuciones crean datos ficticios en la base local. No deben ejecutarse so
 | Joseph | RF-02 y RF-03 verificados. Se limitan las áreas a dos decimales y se devuelve 404 si se intenta consultar o actualizar un descendiente de un padre eliminado. |
 | Emesis | RF-04 integrado y probado por sección, lote, finca y condición. La actualización protege las unidades activas y la migración conserva las distribuciones compatibles. |
 | Franklin | RF-05 integrado y probado con límite de área sembrada y conservación de etapas e historial. |
-| Jairo | Pendientes los reportes consolidados de RF-06, la limitación de solicitudes y sus pruebas. |
+| Jairo | RF-06 (reportes de áreas, producción por etapa y resumen productivo por finca), limitación de solicitudes y errores en español, con pruebas y Bruno. Ver `docs/rf06-reportes-limites-errores.md`. |
 
 ## Rúbrica de entrega
 
-- **Código fuente y endpoints (30 puntos).** RF-01 a RF-05 están cubiertos. Faltan el resumen productivo de una finca y los reportes de áreas y producción consolidados de RF-06. El mecanismo de creación de la base está en las migraciones.
+- **Código fuente y endpoints (30 puntos).** RF-01 a RF-06 están cubiertos, incluidos el resumen productivo de una finca y los reportes de áreas y producción consolidados, y la limitación de solicitudes. El mecanismo de creación de la base está en las migraciones.
 - **Diagrama entidad-relación (10 puntos).** El README documenta la estructura productiva, la tabla `areas` y las relaciones de usuarios, tokens, roles y permisos.
-- **Documentación de endpoints (5 puntos).** Hay documentación y ejemplos de los endpoints publicados. Agregar los contratos de RF-06 y la respuesta del límite de solicitudes.
-- **Bruno (2.5 puntos).** Los recorridos publicados son repetibles y verifican sus respuestas. Quedan por agregar los del reporte y el límite de solicitudes.
-- **Documento técnico (2.5 puntos).** El README y las guías explican las relaciones, reglas de negocio y la distinción entre superficies sin preparar y disponibles. Agregar las decisiones de RF-06 cuando se incorpore.
-- **Defensa (50 puntos).** El guion de RF-05 está listo. La demostración grupal debe incluir la actualización de áreas, la siembra, el historial y los reportes cuando estén integrados.
+- **Documentación de endpoints (5 puntos).** Hay documentación y ejemplos de los endpoints publicados, incluidos los contratos de RF-06, la respuesta 429 y el formato de errores.
+- **Bruno (2.5 puntos).** Los recorridos publicados son repetibles y verifican sus respuestas. La carpeta **Reportes y limites** cubre los reportes y el bloqueo 429.
+- **Documento técnico (2.5 puntos).** El README y las guías explican las relaciones, reglas de negocio y la distinción entre superficies sin preparar y disponibles. Las decisiones de RF-06, límites y errores están en `docs/rf06-reportes-limites-errores.md`.
+- **Defensa (50 puntos).** El guion de RF-05 está listo. La demostración grupal debe incluir la actualización de áreas, la siembra, el historial y los reportes de RF-06.
 
 ## Recorrido recomendado para estudiar el código
 

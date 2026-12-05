@@ -1,0 +1,33 @@
+info:
+  name: 04 Registrar areas
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: http://127.0.0.1:8000/api/secciones/{{seccion_reporte_id}}/areas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "area_preparada": 2,
+        "area_sembrada": 5,
+        "area_disponible": 1
+      }
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Registra 5 ha sembradas", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.data.area_sembrada).to.equal(5);
+        });

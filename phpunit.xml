@@ -19,6 +19,11 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_LOCALE" value="es"/>
+        <env name="API_RATE_LIMIT" value="300"/>
+        <env name="LOGIN_RATE_LIMIT" value="60"/>
+        <env name="LOGIN_MAX_ATTEMPTS" value="5"/>
+        <env name="LOGIN_LOCKOUT_SECONDS" value="60"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

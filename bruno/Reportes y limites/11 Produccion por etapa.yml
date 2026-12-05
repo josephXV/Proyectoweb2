@@ -1,0 +1,29 @@
+info:
+  name: 11 Produccion por etapa
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/reportes/produccion-por-etapa
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Lista el catálogo y totales coherentes", function () {
+          const totales = res.body.data.totales;
+          expect(res.body.data.finca_id).to.equal(null);
+          expect(res.body.data.etapas).to.be.an("array").that.is.not.empty;
+          expect(totales.area_sembrada_sin_unidades).to.be.at.least(0);
+          expect(totales.area_con_etapa + totales.area_sin_etapa).to.be.closeTo(totales.area_en_unidades, 0.001);
+        });

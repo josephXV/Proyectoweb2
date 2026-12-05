@@ -1,0 +1,23 @@
+info:
+  name: 18 Finca inexistente 404
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/fincas/999999999/resumen
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 404 sin revelar el modelo", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body).to.deep.equal({ message: "No se encontró el registro solicitado." });
+        });
