@@ -1,11 +1,11 @@
 info:
-  name: 18 Metodo no permitido 405
+  name: 21 Metodo no permitido 405
   type: http
-  seq: 19
+  seq: 22
 
 http:
   method: DELETE
-  url: http://127.0.0.1:8000/api/reportes/areas
+  url: http://127.0.0.1:8000/api/reportes/areas-por-finca
   headers:
     - name: Accept
       value: application/json

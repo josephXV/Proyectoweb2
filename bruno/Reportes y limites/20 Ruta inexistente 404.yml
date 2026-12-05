@@ -1,7 +1,7 @@
 info:
-  name: 17 Ruta inexistente 404
+  name: 20 Ruta inexistente 404
   type: http
-  seq: 18
+  seq: 21
 
 http:
   method: GET

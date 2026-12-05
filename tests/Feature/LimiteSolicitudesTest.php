@@ -71,8 +71,8 @@ class LimiteSolicitudesTest extends TestCase
         config(['limites.api_por_minuto' => 1]);
         Sanctum::actingAs(User::where('email', 'consultor@pina.test')->firstOrFail());
 
-        $this->getJson('/api/reportes/produccion')->assertOk();
-        $this->getJson('/api/reportes/areas')->assertTooManyRequests();
+        $this->getJson('/api/reportes/produccion-por-etapa')->assertOk();
+        $this->getJson('/api/reportes/areas-por-finca')->assertTooManyRequests();
     }
 
     public function test_intentos_fallidos_bloquean_el_correo_aunque_la_clave_sea_correcta(): void

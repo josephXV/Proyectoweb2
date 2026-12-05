@@ -47,6 +47,15 @@ class ManejoErroresTest extends TestCase
             ->assertExactJson(['message' => 'No autenticado. Envíe un token válido en el encabezado Authorization.']);
     }
 
+    public function test_401_sin_encabezado_accept_no_falla(): void
+    {
+        foreach ([[], ['Authorization' => 'Bearer 1|token-invalido']] as $encabezados) {
+            $this->get('/api/fincas', $encabezados)
+                ->assertUnauthorized()
+                ->assertExactJson(['message' => 'No autenticado. Envíe un token válido en el encabezado Authorization.']);
+        }
+    }
+
     public function test_403_en_espanol_y_sin_traza(): void
     {
         $this->autenticar('consultor');

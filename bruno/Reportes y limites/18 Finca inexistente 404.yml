@@ -1,11 +1,11 @@
 info:
-  name: 15 Finca inexistente 404
+  name: 18 Finca inexistente 404
   type: http
-  seq: 16
+  seq: 19
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/reportes/fincas/999999999
+  url: http://127.0.0.1:8000/api/fincas/999999999/resumen
   headers:
     - name: Accept
       value: application/json

@@ -118,9 +118,12 @@ Accept: application/json
 | GET | `/api/fincas/{finca}/areas` | Consultar resumen de áreas de la finca (`AreaController@porFinca`) | `consultar` |
 | GET | `/api/secciones/condicion/{condicion}` | Listar secciones por condición (`AreaController@porCondicion`) | `consultar` |
 | PATCH | `/api/secciones/{seccion}/areas` | Registrar o actualizar parcialmente la distribución (`AreaController@update`) | `gestionar-produccion` |
-| GET | `/api/reportes/areas` | Reporte consolidado de áreas de todas las fincas (`ReporteController@areas`) | `consultar` |
-| GET | `/api/reportes/produccion` | Producción por etapa vigente, filtro opcional `?finca_id=` (`ReporteController@produccion`) | `consultar` |
-| GET | `/api/reportes/fincas/{finca}` | Resumen productivo de una finca (`ReporteController@finca`) | `consultar` |
+| GET | `/api/fincas/{finca}/resumen` | Resumen productivo de una finca (`ReporteController@resumenFinca`) | `consultar` |
+| GET | `/api/reportes/areas-por-finca` | Distribución de áreas por finca, con totales (`ReporteController@areasPorFinca`) | `consultar` |
+| GET | `/api/reportes/areas-por-lote` | Distribución de áreas por lote, filtro `?finca_id=` (`ReporteController@areasPorLote`) | `consultar` |
+| GET | `/api/reportes/areas-por-seccion` | Distribución de áreas por sección, filtros `?finca_id=` y `?lote_id=` (`ReporteController@areasPorSeccion`) | `consultar` |
+| GET | `/api/reportes/totales-areas` | Hectáreas preparadas, sembradas, pendientes de preparación y disponibles (`ReporteController@totalesAreas`) | `consultar` |
+| GET | `/api/reportes/produccion-por-etapa` | Secciones, unidades y área sembrada por etapa productiva (`ReporteController@produccionPorEtapa`) | `consultar` |
 
 Los endpoints de etapas, unidades productivas e historial (RF-05) se detallan en las guías enlazadas abajo. Los reportes (RF-06), la limitación de solicitudes y el formato de errores están en el [documento técnico de RF-06](docs/rf06-reportes-limites-errores.md).
 
@@ -306,7 +309,7 @@ En Bruno, usar **Open Collection** y seleccionar la carpeta `bruno`. Ejecutar la
 
 Las solicitudes de la raíz crean su finca, lote y sección de prueba y guardan los identificadores recibidos. Los logins de administrador y consultor guardan sus tokens por separado. El recorrido verifica los permisos, los conflictos de borrado y el rechazo del token después de cerrar sesión.
 
-Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo**, **Consultas por etapa** y **Reportes y limites** se ejecutan por separado desde su solicitud de login. **Reportes y limites** comprueba los tres reportes con valores exactos, los errores en español y el bloqueo 429 del login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
+Las carpetas **Etapas productivas**, **Unidades productivas**, **Historial productivo**, **Consultas por etapa** y **Reportes y limites** se ejecutan por separado desde su solicitud de login. **Reportes y limites** comprueba los seis reportes con valores exactos, los errores en español y el bloqueo 429 del login. El [guion de defensa](docs/defensa-rf05.md) muestra el recorrido completo de una siembra.
 
 ### Colección Bruno del RF-04
 
@@ -468,9 +471,9 @@ Sanctum relaciona los tokens con los usuarios mediante `tokenable_type` y `token
 ### Reportes (RF-06)
 
 - Los reportes no almacenan datos: el total sembrado sale de `areas.area_sembrada` (RF-04) y el reparto por etapa, de la etapa vigente de las unidades en producción (RF-05).
-- El reporte de áreas incluye fincas, lotes y secciones no eliminados, igual que los resúmenes de RF-04. El de producción solo cuenta estructura activa.
+- Los reportes de áreas incluyen fincas, lotes y secciones no eliminados, igual que los resúmenes de RF-04. El de producción por etapa solo cuenta estructura activa, de modo que una sección sin área sembrada no aparece en producción.
 - Las hectáreas se suman en centésimas y se devuelven como números con dos decimales.
-- El reporte de áreas informa también el área sin asignar a lotes (`area_sin_lotes`) y la de lotes sin seccionar (`area_sin_seccionar`).
+- Los reportes de áreas informan también el área sin asignar a lotes (`area_sin_lotes`) y la de lotes sin seccionar (`area_sin_seccionar`).
 
 ## Integración
 

@@ -3,32 +3,57 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ReporteProduccionRequest;
+use App\Http\Requests\ReporteFiltroRequest;
 use App\Models\Finca;
 use App\Services\ReporteService;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * Reportes y consultas consolidadas (RF-06). Los cálculos están en
+ * ReporteService; aquí solo se leen los filtros y se arma la respuesta.
+ */
 class ReporteController extends Controller
 {
     public function __construct(private readonly ReporteService $reportes) {}
 
-    // Reporte consolidado de áreas de todas las fincas.
-    public function areas(): JsonResponse
+    // Resumen general (productivo) de una finca.
+    public function resumenFinca(Finca $finca): JsonResponse
     {
-        return response()->json(['data' => $this->reportes->areas()]);
+        return $this->responder($this->reportes->resumenFinca($finca));
     }
 
-    // Reporte de producción por etapa vigente; admite ?finca_id=.
-    public function produccion(ReporteProduccionRequest $request): JsonResponse
+    // Distribución de áreas consolidada por finca.
+    public function areasPorFinca(): JsonResponse
     {
-        $fincaId = $request->filled('finca_id') ? $request->integer('finca_id') : null;
-
-        return response()->json(['data' => $this->reportes->produccion($fincaId)]);
+        return $this->responder($this->reportes->areasPorFinca());
     }
 
-    // Resumen productivo de una finca.
-    public function finca(Finca $finca): JsonResponse
+    // Distribución de áreas por lote; admite ?finca_id=.
+    public function areasPorLote(ReporteFiltroRequest $request): JsonResponse
     {
-        return response()->json(['data' => $this->reportes->resumenFinca($finca)]);
+        return $this->responder($this->reportes->areasPorLote($request->fincaId()));
+    }
+
+    // Distribución de áreas por sección; admite ?finca_id= y ?lote_id=.
+    public function areasPorSeccion(ReporteFiltroRequest $request): JsonResponse
+    {
+        return $this->responder($this->reportes->areasPorSeccion($request->fincaId(), $request->loteId()));
+    }
+
+    // Totales de hectáreas preparadas, sembradas, pendientes y disponibles.
+    public function totalesAreas(ReporteFiltroRequest $request): JsonResponse
+    {
+        return $this->responder($this->reportes->totalesAreas($request->fincaId(), $request->loteId()));
+    }
+
+    // Secciones, unidades y área sembrada por etapa productiva.
+    public function produccionPorEtapa(ReporteFiltroRequest $request): JsonResponse
+    {
+        return $this->responder($this->reportes->produccionPorEtapa($request->fincaId(), $request->loteId()));
+    }
+
+    private function responder(array $datos): JsonResponse
+    {
+        return response()->json(['data' => $datos]);
     }
 }

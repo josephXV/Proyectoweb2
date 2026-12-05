@@ -1,11 +1,11 @@
 info:
-  name: 10 Reporte de areas
+  name: 10 Areas por finca
   type: http
   seq: 11
 
 http:
   method: GET
-  url: http://127.0.0.1:8000/api/reportes/areas
+  url: http://127.0.0.1:8000/api/reportes/areas-por-finca
   headers:
     - name: Accept
       value: application/json

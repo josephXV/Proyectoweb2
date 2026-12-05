@@ -21,6 +21,8 @@ class ReporteTest extends TestCase
 
     private Finca $fincaB;
 
+    private Lote $loteA1;
+
     private Lote $loteA2;
 
     private EtapaProductiva $etapa1;
@@ -49,7 +51,7 @@ class ReporteTest extends TestCase
         $this->etapa3 = EtapaProductiva::factory()->create(['nombre' => 'Etapa tres', 'orden' => 3]);
 
         $this->fincaA = $this->finca('F-A', 100);
-        $loteA1 = $this->fincaA->lotes()->create(['codigo' => 'L-A1', 'nombre' => 'Lote A1', 'area_total' => 40]);
+        $loteA1 = $this->loteA1 = $this->fincaA->lotes()->create(['codigo' => 'L-A1', 'nombre' => 'Lote A1', 'area_total' => 40]);
         $this->loteA2 = $this->fincaA->lotes()->create(['codigo' => 'L-A2', 'nombre' => 'Lote A2', 'area_total' => 20]);
 
         $s1 = $this->seccion($loteA1, 'S1', 10, ['area_sin_preparar' => 1, 'area_preparada' => 2, 'area_sembrada' => 5, 'area_disponible' => 1]);
@@ -122,7 +124,14 @@ class ReporteTest extends TestCase
 
     private function rutas(): array
     {
-        return ['/api/reportes/areas', '/api/reportes/produccion', "/api/reportes/fincas/{$this->fincaA->id}"];
+        return [
+            "/api/fincas/{$this->fincaA->id}/resumen",
+            '/api/reportes/areas-por-finca',
+            '/api/reportes/areas-por-lote',
+            '/api/reportes/areas-por-seccion',
+            '/api/reportes/totales-areas',
+            '/api/reportes/produccion-por-etapa',
+        ];
     }
 
     public function test_los_reportes_exigen_token(): void
@@ -151,7 +160,7 @@ class ReporteTest extends TestCase
     {
         $this->autenticar();
 
-        $this->getJson('/api/reportes/areas')
+        $this->getJson('/api/reportes/areas-por-finca')
             ->assertOk()
             ->assertJsonCount(2, 'data.fincas')
             ->assertJsonPath('data.totales', [
@@ -178,7 +187,7 @@ class ReporteTest extends TestCase
     {
         $this->autenticar();
 
-        $respuesta = $this->getJson('/api/reportes/areas')->assertOk();
+        $respuesta = $this->getJson('/api/reportes/areas-por-finca')->assertOk();
 
         $this->assertSame(['F-A', 'F-B'], array_column($respuesta->json('data.fincas'), 'codigo'));
         $respuesta->assertJsonPath('data.fincas.0.area_total_finca', 100)
@@ -195,7 +204,7 @@ class ReporteTest extends TestCase
     {
         $this->autenticar();
 
-        $respuesta = $this->getJson('/api/reportes/produccion')->assertOk()
+        $respuesta = $this->getJson('/api/reportes/produccion-por-etapa')->assertOk()
             ->assertJsonPath('data.finca_id', null)
             ->assertJsonCount(3, 'data.etapas');
 
@@ -225,7 +234,7 @@ class ReporteTest extends TestCase
     {
         $this->autenticar();
 
-        $this->getJson("/api/reportes/produccion?finca_id={$this->fincaA->id}")
+        $this->getJson("/api/reportes/produccion-por-etapa?finca_id={$this->fincaA->id}")
             ->assertOk()
             ->assertJsonPath('data.finca_id', $this->fincaA->id)
             ->assertJsonPath('data.totales.area_sembrada_registrada', 8)
@@ -240,10 +249,138 @@ class ReporteTest extends TestCase
     {
         $this->autenticar();
 
-        $this->getJson('/api/reportes/produccion?finca_id=')
+        $this->getJson('/api/reportes/produccion-por-etapa?finca_id=')
             ->assertOk()
             ->assertJsonPath('data.finca_id', null)
             ->assertJsonPath('data.totales.cantidad_unidades', 5);
+    }
+
+    public function test_reporte_de_areas_por_lote(): void
+    {
+        $this->autenticar();
+
+        $respuesta = $this->getJson('/api/reportes/areas-por-lote')->assertOk()
+            ->assertJsonPath('data.finca_id', null)
+            ->assertJsonPath('data.totales', [
+                'cantidad_lotes' => 3,
+                'area_total_lotes' => 70,
+                'cantidad_secciones' => 4,
+                'secciones_con_distribucion' => 3,
+                'area_total_secciones' => 27,
+                'area_sin_preparar' => 1,
+                'area_preparada' => 2,
+                'area_sembrada' => 10,
+                'area_disponible' => 3,
+                'total_distribuido' => 16,
+                'area_sin_clasificar' => 11,
+                'area_sin_seccionar' => 43,
+                'unidad_medida' => 'hectareas',
+            ]);
+
+        // El lote de la finca eliminada no aparece.
+        $this->assertSame(['L-A1', 'L-A2', 'L-B1'], array_column($respuesta->json('data.lotes'), 'codigo'));
+        $respuesta->assertJsonPath('data.lotes.0.finca_codigo', 'F-A')
+            ->assertJsonPath('data.lotes.0.area_total_lote', 40)
+            ->assertJsonPath('data.lotes.0.cantidad_secciones', 2)
+            ->assertJsonPath('data.lotes.0.area_sembrada', 5)
+            ->assertJsonPath('data.lotes.0.total_distribuido', 9)
+            ->assertJsonPath('data.lotes.0.area_sin_clasificar', 9)
+            ->assertJsonPath('data.lotes.0.area_sin_seccionar', 22);
+
+        $this->getJson("/api/reportes/areas-por-lote?finca_id={$this->fincaA->id}")->assertOk()
+            ->assertJsonPath('data.finca_id', $this->fincaA->id)
+            ->assertJsonPath('data.totales.cantidad_lotes', 2)
+            ->assertJsonCount(2, 'data.lotes');
+    }
+
+    public function test_reporte_de_areas_por_seccion(): void
+    {
+        $this->autenticar();
+
+        $respuesta = $this->getJson('/api/reportes/areas-por-seccion')->assertOk()
+            ->assertJsonPath('data.totales.cantidad_secciones', 4)
+            ->assertJsonPath('data.totales.area_sembrada', 10)
+            ->assertJsonPath('data.totales.total_distribuido', 16);
+
+        // S4 está eliminada y SC pertenece a una finca eliminada.
+        $this->assertSame(['S1', 'S2', 'S3', 'SB'], array_column($respuesta->json('data.secciones'), 'codigo'));
+        $respuesta->assertJsonPath('data.secciones.0.lote_codigo', 'L-A1')
+            ->assertJsonPath('data.secciones.0.finca_codigo', 'F-A')
+            ->assertJsonPath('data.secciones.0.area_total', 10)
+            ->assertJsonPath('data.secciones.0.area_sin_preparar', 1)
+            ->assertJsonPath('data.secciones.0.area_preparada', 2)
+            ->assertJsonPath('data.secciones.0.area_sembrada', 5)
+            ->assertJsonPath('data.secciones.0.area_disponible', 1)
+            ->assertJsonPath('data.secciones.0.total_distribuido', 9)
+            ->assertJsonPath('data.secciones.0.area_sin_clasificar', 1)
+            ->assertJsonPath('data.secciones.0.distribucion_registrada', true)
+            ->assertJsonPath('data.secciones.1.distribucion_registrada', false)
+            ->assertJsonPath('data.secciones.1.area_sin_clasificar', 8);
+
+        $porLote = $this->getJson("/api/reportes/areas-por-seccion?lote_id={$this->loteA1->id}")->assertOk()
+            ->assertJsonPath('data.lote_id', $this->loteA1->id);
+        $this->assertSame(['S1', 'S2'], array_column($porLote->json('data.secciones'), 'codigo'));
+
+        $porFinca = $this->getJson("/api/reportes/areas-por-seccion?finca_id={$this->fincaB->id}")->assertOk();
+        $this->assertSame(['SB'], array_column($porFinca->json('data.secciones'), 'codigo'));
+    }
+
+    public function test_totales_de_hectareas_por_condicion(): void
+    {
+        $this->autenticar();
+
+        $this->getJson('/api/reportes/totales-areas')->assertOk()
+            ->assertJsonPath('data', [
+                'finca_id' => null,
+                'lote_id' => null,
+                'hectareas_pendientes_de_preparacion' => 1,
+                'hectareas_preparadas' => 2,
+                'hectareas_sembradas' => 10,
+                'hectareas_disponibles' => 3,
+                'total_distribuido' => 16,
+                'area_total_secciones' => 27,
+                'area_sin_clasificar' => 11,
+                'cantidad_secciones' => 4,
+                'unidad_medida' => 'hectareas',
+            ]);
+
+        $this->getJson("/api/reportes/totales-areas?finca_id={$this->fincaA->id}")->assertOk()
+            ->assertJsonPath('data.hectareas_sembradas', 8)
+            ->assertJsonPath('data.hectareas_disponibles', 1);
+
+        $this->getJson("/api/reportes/totales-areas?lote_id={$this->loteA2->id}")->assertOk()
+            ->assertJsonPath('data.hectareas_sembradas', 3)
+            ->assertJsonPath('data.cantidad_secciones', 1);
+    }
+
+    public function test_reporte_de_produccion_filtra_por_lote(): void
+    {
+        $this->autenticar();
+
+        $respuesta = $this->getJson("/api/reportes/produccion-por-etapa?lote_id={$this->loteA2->id}")->assertOk()
+            ->assertJsonPath('data.lote_id', $this->loteA2->id)
+            ->assertJsonPath('data.totales.area_sembrada_registrada', 3)
+            ->assertJsonPath('data.totales.area_en_unidades', 3)
+            ->assertJsonPath('data.totales.cantidad_unidades', 1);
+
+        $etapas = collect($respuesta->json('data.etapas'))->keyBy('etapa_productiva_id');
+        $this->assertSame([0, 0, 0], $this->cifras($etapas[$this->etapa1->id]));
+        $this->assertSame([1, 1, 3], $this->cifras($etapas[$this->etapa2->id]));
+    }
+
+    public function test_filtro_de_lote_invalido_o_eliminado_devuelve_422(): void
+    {
+        $this->autenticar();
+        $eliminado = $this->fincaB->lotes()->create(['codigo' => 'L-DEL', 'nombre' => 'Eliminado', 'area_total' => 1]);
+        $eliminado->delete();
+
+        foreach (['areas-por-seccion', 'totales-areas', 'produccion-por-etapa'] as $reporte) {
+            foreach (['abc', '999', (string) $eliminado->id] as $valor) {
+                $this->getJson("/api/reportes/{$reporte}?lote_id={$valor}")
+                    ->assertUnprocessable()
+                    ->assertJsonValidationErrors('lote_id');
+            }
+        }
     }
 
     public function test_filtro_de_finca_invalido_o_eliminado_devuelve_422(): void
@@ -251,10 +388,12 @@ class ReporteTest extends TestCase
         $this->autenticar();
         $eliminada = Finca::onlyTrashed()->firstOrFail();
 
-        foreach (['abc', '999', (string) $eliminada->id] as $valor) {
-            $this->getJson("/api/reportes/produccion?finca_id={$valor}")
-                ->assertUnprocessable()
-                ->assertJsonValidationErrors('finca_id');
+        foreach (['areas-por-lote', 'areas-por-seccion', 'totales-areas', 'produccion-por-etapa'] as $reporte) {
+            foreach (['abc', '999', (string) $eliminada->id] as $valor) {
+                $this->getJson("/api/reportes/{$reporte}?finca_id={$valor}")
+                    ->assertUnprocessable()
+                    ->assertJsonValidationErrors('finca_id');
+            }
         }
     }
 
@@ -263,7 +402,7 @@ class ReporteTest extends TestCase
         $this->autenticar();
         $this->loteA2->update(['estado' => 'inactivo']);
 
-        $respuesta = $this->getJson('/api/reportes/produccion')->assertOk();
+        $respuesta = $this->getJson('/api/reportes/produccion-por-etapa')->assertOk();
         $etapas = collect($respuesta->json('data.etapas'))->keyBy('etapa_productiva_id');
 
         $this->assertSame([1, 1, 1.25], $this->cifras($etapas[$this->etapa2->id]));
@@ -276,9 +415,10 @@ class ReporteTest extends TestCase
     {
         $this->autenticar();
 
-        $this->getJson("/api/reportes/fincas/{$this->fincaA->id}")
+        $this->getJson("/api/fincas/{$this->fincaA->id}/resumen")
             ->assertOk()
             ->assertJsonPath('data.finca.codigo', 'F-A')
+            ->assertJsonPath('data.finca.fecha_registro', today()->toDateString())
             ->assertJsonPath('data.finca.area_total', 100)
             ->assertJsonPath('data.areas.cantidad_lotes', 2)
             ->assertJsonPath('data.areas.area_sembrada', 8)
@@ -294,7 +434,7 @@ class ReporteTest extends TestCase
         $this->autenticar();
         $this->fincaB->update(['estado' => 'inactiva']);
 
-        $this->getJson("/api/reportes/fincas/{$this->fincaB->id}")
+        $this->getJson("/api/fincas/{$this->fincaB->id}/resumen")
             ->assertOk()
             ->assertJsonPath('data.finca.estado', 'inactiva')
             ->assertJsonPath('data.areas.area_sembrada', 2)
@@ -307,9 +447,9 @@ class ReporteTest extends TestCase
         $this->autenticar();
         $eliminada = Finca::onlyTrashed()->firstOrFail();
 
-        $this->getJson('/api/reportes/fincas/999')->assertNotFound()
+        $this->getJson('/api/fincas/999/resumen')->assertNotFound()
             ->assertExactJson(['message' => 'No se encontró el registro solicitado.']);
-        $this->getJson("/api/reportes/fincas/{$eliminada->id}")->assertNotFound();
+        $this->getJson("/api/fincas/{$eliminada->id}/resumen")->assertNotFound();
     }
 
     public function test_sin_datos_los_reportes_responden_en_cero(): void
@@ -324,11 +464,11 @@ class ReporteTest extends TestCase
         Finca::withTrashed()->forceDelete();
         $this->autenticar();
 
-        $this->getJson('/api/reportes/areas')->assertOk()
+        $this->getJson('/api/reportes/areas-por-finca')->assertOk()
             ->assertJsonPath('data.fincas', [])
             ->assertJsonPath('data.totales.cantidad_fincas', 0)
             ->assertJsonPath('data.totales.total_distribuido', 0);
-        $this->getJson('/api/reportes/produccion')->assertOk()
+        $this->getJson('/api/reportes/produccion-por-etapa')->assertOk()
             ->assertJsonPath('data.totales.cantidad_unidades', 0)
             ->assertJsonPath('data.totales.area_sembrada_registrada', 0);
     }

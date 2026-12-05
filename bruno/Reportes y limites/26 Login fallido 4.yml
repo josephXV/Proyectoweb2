@@ -1,7 +1,7 @@
 info:
-  name: 20 Login fallido 1
+  name: 26 Login fallido 4
   type: http
-  seq: 21
+  seq: 27
 
 http:
   method: POST
@@ -21,9 +21,6 @@ http:
 
 runtime:
   scripts:
-    - type: before-request
-      code: |-
-        bru.setVar("correo_reporte_bloqueo", "bloqueo-" + Date.now() + "@pina.test");
     - type: tests
       code: |-
         test("HTTP 401", function () {

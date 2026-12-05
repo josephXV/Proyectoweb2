@@ -132,4 +132,4 @@ En Bruno ejecutar **Consultas por etapa** desde `00 Login administrador`. La car
 
 ## Integración con RF-06
 
-Las hectáreas de las unidades se asignan a etapas dentro del área sembrada que registra RF-04. Para construir RF-06, usar RF-04 para el total sembrado y RF-05 para distribuir por etapa vigente la superficie de las unidades. RF-06 aplica esta regla en `GET /api/reportes/produccion` y `GET /api/reportes/fincas/{finca}`; ver `docs/rf06-reportes-limites-errores.md`.
+Las hectáreas de las unidades se asignan a etapas dentro del área sembrada que registra RF-04. Para construir RF-06, usar RF-04 para el total sembrado y RF-05 para distribuir por etapa vigente la superficie de las unidades. RF-06 aplica esta regla en `GET /api/reportes/produccion-por-etapa` y `GET /api/fincas/{finca}/resumen`; ver `docs/rf06-reportes-limites-errores.md`.
