@@ -1,7 +1,7 @@
 info:
   name: 422 - Seccion supera area del lote
   type: http
-  seq: 21
+  seq: 22
 
 http:
   method: POST

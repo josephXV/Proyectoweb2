@@ -1,7 +1,7 @@
 info:
   name: 422 - Lote supera area de la finca
   type: http
-  seq: 19
+  seq: 20
 
 http:
   method: POST

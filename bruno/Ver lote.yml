@@ -1,7 +1,7 @@
 info:
   name: Ver lote
   type: http
-  seq: 12
+  seq: 13
 
 http:
   method: GET

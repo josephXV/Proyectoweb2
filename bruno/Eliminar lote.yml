@@ -1,7 +1,7 @@
 info:
   name: Eliminar lote
   type: http
-  seq: 28
+  seq: 29
 
 http:
   method: DELETE

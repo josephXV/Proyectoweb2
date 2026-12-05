@@ -8,7 +8,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 
 | Integrante | Módulo | Estado |
 |---|---|---|
-| Diana Pamela Ramírez García | Autenticación, roles y fincas | Listo. Lotes por finca con `GET /api/lotes?finca_id=ID` |
+| Diana Pamela Ramírez García | Autenticación, roles y fincas | Listo. Lotes por finca con `GET /api/fincas/{finca}/lotes` o `GET /api/lotes?finca_id=ID` |
 | Joseph González Bello | Lotes y secciones | Listo |
 | Emesis Mairena Sevilla | Áreas | RF-04 implementado e integrado con lotes, secciones y unidades sembradas |
 | Franklin Castillo Umaña | Etapas productivas | RF-05 implementado. Las unidades usan el límite de área sembrada de RF-04 |
@@ -98,6 +98,7 @@ Accept: application/json
 | POST | `/api/fincas` | Registrar finca | `gestionar-estructura` |
 | PUT/PATCH | `/api/fincas/{finca}` | Actualizar finca | `gestionar-estructura` |
 | DELETE | `/api/fincas/{finca}` | Eliminar lógicamente | `gestionar-estructura` |
+| GET | `/api/fincas/{finca}/lotes` | Lotes de una finca (filtro opcional `?estado=`) | `consultar` |
 | POST | `/api/fincas/{finca}/lotes` | Registrar un lote en una finca | `gestionar-estructura` |
 | GET | `/api/lotes` | Listar lotes (filtros opcionales `?finca_id=` y `?estado=`) | `consultar` |
 | GET | `/api/lotes/{lote}` | Ver un lote (incluye la finca y la cantidad de secciones) | `consultar` |
