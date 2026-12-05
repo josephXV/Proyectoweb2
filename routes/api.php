@@ -7,11 +7,13 @@ use App\Http\Controllers\Api\LoteController;
 use App\Http\Controllers\Api\SeccionController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-Route::middleware('auth:sanctum')->group(function () {
+// El limitador "api" va después de auth:sanctum para contar por usuario.
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     require __DIR__.'/etapas-productivas.php';
     require __DIR__.'/unidades-productivas.php';
+    require __DIR__.'/reportes.php';
 
     Route::post('/logout', [AuthController::class, 'logout']);
 
