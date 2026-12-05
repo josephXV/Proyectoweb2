@@ -1,7 +1,7 @@
 info:
   name: Eliminar seccion
   type: http
-  seq: 27
+  seq: 28
 
 http:
   method: DELETE

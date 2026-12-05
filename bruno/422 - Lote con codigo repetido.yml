@@ -1,7 +1,7 @@
 info:
   name: 422 - Lote con codigo repetido
   type: http
-  seq: 20
+  seq: 21
 
 http:
   method: POST

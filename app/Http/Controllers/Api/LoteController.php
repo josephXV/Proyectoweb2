@@ -25,6 +25,22 @@ class LoteController extends Controller
             ->get();
     }
 
+    /**
+     * Lotes de una finca (RF-01). Admite ?estado= como GET /api/lotes.
+     * Una finca eliminada responde 404 por el enlace de modelo de la ruta.
+     */
+    public function porFinca(Request $request, Finca $finca)
+    {
+        $request->validate([
+            'estado' => ['sometimes', 'in:activo,inactivo'],
+        ]);
+
+        return $finca->lotes()
+            ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->input('estado')))
+            ->orderBy('id')
+            ->get();
+    }
+
     public function store(Request $request, Finca $finca)
     {
         $datos = $request->validate($this->reglas($finca->id));

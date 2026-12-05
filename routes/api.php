@@ -20,6 +20,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::middleware('permission:consultar')->group(function () {
         Route::get('/fincas', [FincaController::class, 'index']);
         Route::get('/fincas/{finca}', [FincaController::class, 'show']);
+        Route::get('/fincas/{finca}/lotes', [LoteController::class, 'porFinca']);
 
         // Lotes (RF-02)
         Route::get('/lotes', [LoteController::class, 'index']);

@@ -1,7 +1,7 @@
 info:
   name: 403 - Consultor crea lote
   type: http
-  seq: 24
+  seq: 25
 
 http:
   method: POST
