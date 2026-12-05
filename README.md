@@ -55,6 +55,8 @@ php artisan serve
 
 Si `migrate` pregunta si desea crear la base de datos SQLite, responder `yes`.
 
+Los dos `db:seed` pueden reemplazarse por `php artisan migrate --seed` o `php artisan db:seed`, que ejecutan ambos seeders. Se pueden repetir sin duplicar datos.
+
 La API queda disponible en `http://127.0.0.1:8000/api`.
 
 ## Usuarios de prueba

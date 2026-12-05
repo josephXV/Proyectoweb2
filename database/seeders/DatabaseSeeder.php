@@ -2,24 +2,21 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Datos iniciales del proyecto: roles, permisos, usuarios de prueba y
+     * catálogo de etapas productivas. Así `php artisan migrate --seed` y
+     * `php artisan db:seed` dejan la API lista para usar. Ambos seeders usan
+     * firstOrCreate, de modo que pueden ejecutarse más de una vez.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            RolesSeeder::class,
+            EtapasProductivasSeeder::class,
         ]);
     }
 }
