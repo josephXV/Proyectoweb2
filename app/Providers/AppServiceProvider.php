@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +24,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configurarLimitesDeSolicitudes();
+        $this->configurarMensajesDeValidacion();
+    }
+
+    /**
+     * Laravel muestra decimal:0,2 como "0-2 decimales"; en español se lee
+     * mejor "entre 0 y 2 decimales".
+     */
+    private function configurarMensajesDeValidacion(): void
+    {
+        Validator::replacer('decimal', fn (string $mensaje, string $atributo, string $regla, array $parametros): string => str_replace(
+            ':decimal',
+            isset($parametros[1]) ? "entre {$parametros[0]} y {$parametros[1]}" : $parametros[0],
+            $mensaje,
+        ));
     }
 
     /**

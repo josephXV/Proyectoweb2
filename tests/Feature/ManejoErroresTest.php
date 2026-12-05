@@ -105,11 +105,21 @@ class ManejoErroresTest extends TestCase
             ->assertJsonPath('errors.area_total.0', 'El campo área total debe ser mayor que 0.');
     }
 
+    public function test_422_de_decimales_en_espanol(): void
+    {
+        $this->autenticar('administrador');
+
+        $this->postJson('/api/fincas', [
+            'nombre' => 'Finca', 'codigo' => 'F-DEC', 'ubicacion' => 'Pital', 'area_total' => 1.234,
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.area_total.0', 'El campo área total debe tener entre 0 y 2 decimales.');
+    }
+
     public function test_422_de_login_en_espanol(): void
     {
         $this->postJson('/api/login', ['email' => 'no-es-correo'])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.email.0', 'El campo correo electrónico debe ser un correo electrónico válido.')
+            ->assertJsonPath('errors.email.0', 'El campo correo electrónico debe ser una dirección de correo válida.')
             ->assertJsonPath('errors.password.0', 'El campo contraseña es obligatorio.');
     }
 

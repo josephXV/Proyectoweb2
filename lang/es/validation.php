@@ -18,8 +18,9 @@ return [
     'boolean' => 'El campo :attribute debe ser verdadero o falso.',
     'date' => 'El campo :attribute debe ser una fecha válida.',
     'date_format' => 'El campo :attribute debe tener el formato :format.',
+    // AppServiceProvider convierte :decimal de "0,2" en "entre 0 y 2".
     'decimal' => 'El campo :attribute debe tener :decimal decimales.',
-    'email' => 'El campo :attribute debe ser un correo electrónico válido.',
+    'email' => 'El campo :attribute debe ser una dirección de correo válida.',
     'exists' => 'El valor seleccionado en :attribute no existe.',
     'gt' => [
         'numeric' => 'El campo :attribute debe ser mayor que :value.',

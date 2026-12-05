@@ -232,7 +232,7 @@ Decisiones:
 
 ### Mensajes de validación en español
 
-El idioma por defecto pasa a `es` (`config/app.php` y `APP_LOCALE=es` en `.env.example`). `lang/es/validation.php` traduce las reglas usadas por la API y los nombres de los campos (`area_total` → "área total"). `lang/es.json` traduce el resumen "(y N errores más)". Ejemplo:
+El idioma por defecto pasa a `es` (`config/app.php` y `APP_LOCALE=es` en `.env.example`). `lang/es/validation.php` traduce las reglas usadas por la API y los nombres de los campos (`area_total` → "área total"). `lang/es.json` traduce el resumen "(y N errores más)". `AppServiceProvider` adapta la regla `decimal:0,2` para que se lea "debe tener entre 0 y 2 decimales". Ejemplo:
 
 ```json
 {

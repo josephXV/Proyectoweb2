@@ -63,7 +63,7 @@ class AuthController extends Controller
             return;
         }
 
-        $segundos = RateLimiter::availableIn($clave);
+        $segundos = max(1, RateLimiter::availableIn($clave));
 
         throw new ThrottleRequestsException(
             'Demasiados intentos fallidos de inicio de sesión.',
