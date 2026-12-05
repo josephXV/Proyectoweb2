@@ -1,0 +1,28 @@
+info:
+  name: 23 Login fallido 4
+  type: http
+  seq: 24
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/login
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{correo_reporte_bloqueo}}",
+        "password": "clave-incorrecta"
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 401", function () {
+          expect(res.status).to.equal(401);
+        });

@@ -1,0 +1,30 @@
+info:
+  name: 09 Produccion filtrada por finca
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/reportes/produccion?finca_id={{finca_reporte_id}}
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Solo cuenta la finca indicada", function () {
+          const totales = res.body.data.totales;
+          expect(res.body.data.finca_id).to.equal(Number(bru.getVar("finca_reporte_id")));
+          expect(totales.cantidad_unidades).to.equal(1);
+          expect(totales.cantidad_secciones).to.equal(1);
+          expect(totales.area_con_etapa).to.equal(3);
+          expect(totales.unidad_medida).to.equal("hectareas");
+        });

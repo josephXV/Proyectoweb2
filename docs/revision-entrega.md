@@ -46,7 +46,7 @@ Estas ejecuciones crean datos ficticios en la base local. No deben ejecutarse so
 | Joseph | RF-02 y RF-03 verificados. Se limitan las áreas a dos decimales y se devuelve 404 si se intenta consultar o actualizar un descendiente de un padre eliminado. |
 | Emesis | RF-04 integrado y probado por sección, lote, finca y condición. La actualización protege las unidades activas y la migración conserva las distribuciones compatibles. |
 | Franklin | RF-05 integrado y probado con límite de área sembrada y conservación de etapas e historial. |
-| Jairo | Pendientes los reportes consolidados de RF-06, la limitación de solicitudes y sus pruebas. |
+| Jairo | RF-06 (reportes de áreas, producción por etapa y resumen productivo por finca), limitación de solicitudes y errores en español, con pruebas y Bruno. Ver `docs/rf06-reportes-limites-errores.md`. |
 
 ## Rúbrica de entrega
 

@@ -1,0 +1,39 @@
+info:
+  name: 06 Crear etapa
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://127.0.0.1:8000/api/etapas-productivas
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "{{nombre_reporte_etapa}}",
+        "orden": 50
+      }
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("nombre_reporte_etapa", "Etapa de reporte " + Date.now());
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("etapa_reporte_id", res.body.id);
+        }
+    - type: tests
+      code: |-
+        test("HTTP 201", function () {
+          expect(res.status).to.equal(201);
+        });

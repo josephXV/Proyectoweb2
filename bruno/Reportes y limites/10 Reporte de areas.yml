@@ -1,0 +1,29 @@
+info:
+  name: 10 Reporte de areas
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/reportes/areas
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token_reporte_admin}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HTTP 200", function () {
+          expect(res.status).to.equal(200);
+        });
+        test("Incluye la finca y totales globales", function () {
+          const finca = res.body.data.fincas.find((f) => f.finca_id === Number(bru.getVar("finca_reporte_id")));
+          expect(finca.area_sembrada).to.equal(5);
+          expect(finca.area_total_finca).to.equal(100);
+          expect(res.body.data.totales.cantidad_fincas).to.be.at.least(1);
+          expect(res.body.data.totales.area_sembrada).to.be.at.least(5);
+        });
