@@ -19,22 +19,25 @@ use Throwable;
 class ApiExceptionRenderer
 {
     /**
-     * Estos códigos siempre usan un mensaje propio: los que traen Laravel,
-     * Symfony o Spatie están en inglés y pueden revelar nombres internos,
-     * como el modelo en "No query results for model ...".
+     * Mensaje de cada código. Los que traen Laravel, Symfony o Spatie están en
+     * inglés ("Service Unavailable", "The POST data is too large.") y algunos
+     * revelan nombres internos ("No query results for model ..."), por lo que
+     * no se reenvían. Solo el 409 conserva el mensaje del módulo que lo lanza,
+     * como "La unidad ya se encuentra en esa etapa.".
      */
     private const MENSAJES = [
+        400 => 'La solicitud no es válida.',
         401 => 'No autenticado. Envíe un token válido en el encabezado Authorization.',
         403 => 'No tiene permiso para realizar esta acción.',
         404 => 'No se encontró el registro solicitado.',
         405 => 'El método HTTP no está permitido para esta ruta.',
-        429 => 'Demasiadas solicitudes. Intente de nuevo más tarde.',
-    ];
-
-    private const MENSAJES_POR_DEFECTO = [
-        400 => 'La solicitud no es válida.',
         409 => 'La operación entra en conflicto con el estado actual del recurso.',
+        413 => 'El contenido de la solicitud es demasiado grande.',
+        415 => 'El tipo de contenido de la solicitud no es compatible.',
+        419 => 'La sesión expiró. Vuelva a iniciar sesión.',
+        429 => 'Demasiadas solicitudes. Intente de nuevo más tarde.',
         500 => 'Error interno del servidor.',
+        503 => 'El servicio no está disponible temporalmente. Intente de nuevo más tarde.',
     ];
 
     public function __invoke(Throwable $e, Request $request): ?JsonResponse
@@ -66,7 +69,7 @@ class ApiExceptionRenderer
             return null;
         }
 
-        return $this->responder(500, self::MENSAJES_POR_DEFECTO[500]);
+        return $this->responder(500, self::MENSAJES[500]);
     }
 
     private function mensaje(HttpExceptionInterface $e, Request $request): string
@@ -82,18 +85,11 @@ class ApiExceptionRenderer
             return "Demasiadas solicitudes. Intente de nuevo en {$e->getHeaders()['Retry-After']} segundos.";
         }
 
-        if (isset(self::MENSAJES[$codigo])) {
-            return self::MENSAJES[$codigo];
+        if ($codigo === 409 && trim($e->getMessage()) !== '') {
+            return trim($e->getMessage());
         }
 
-        // Mensajes propios del proyecto, como el 409 de etapa repetida.
-        $mensaje = trim($e->getMessage());
-        if ($mensaje !== '') {
-            return $mensaje;
-        }
-
-        return self::MENSAJES_POR_DEFECTO[$codigo]
-            ?? self::MENSAJES_POR_DEFECTO[$codigo >= 500 ? 500 : 400];
+        return self::MENSAJES[$codigo] ?? self::MENSAJES[$codigo >= 500 ? 500 : 400];
     }
 
     private function responder(int $codigo, string $mensaje, array $encabezados = []): JsonResponse

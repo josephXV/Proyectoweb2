@@ -16,7 +16,7 @@ class ReporteProduccionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'finca_id' => ['sometimes', 'integer', Rule::exists('fincas', 'id')->whereNull('deleted_at')],
+            'finca_id' => ['sometimes', 'nullable', 'integer', Rule::exists('fincas', 'id')->whereNull('deleted_at')],
         ];
     }
 }

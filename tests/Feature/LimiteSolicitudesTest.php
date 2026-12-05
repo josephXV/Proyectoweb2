@@ -124,6 +124,14 @@ class LimiteSolicitudesTest extends TestCase
         $this->login('consultor@pina.test', 'password123')->assertOk();
     }
 
+    public function test_valores_vacios_o_invalidos_en_env_no_bloquean_la_api(): void
+    {
+        foreach (['' => 300, 'abc' => 300, '0' => 1, '-5' => 1, '40' => 40] as $valor => $esperado) {
+            $limites = $this->leerLimitesCon('API_RATE_LIMIT', (string) $valor);
+            $this->assertSame($esperado, $limites['api_por_minuto'], "API_RATE_LIMIT='{$valor}'");
+        }
+    }
+
     public function test_el_login_tiene_limite_por_ip(): void
     {
         config(['limites.login_por_minuto' => 2]);
@@ -131,5 +139,30 @@ class LimiteSolicitudesTest extends TestCase
         $this->login('administrador@pina.test', 'password123')->assertOk();
         $this->login('operario@pina.test', 'password123')->assertOk();
         $this->login('consultor@pina.test', 'password123')->assertTooManyRequests();
+    }
+
+    /** Evalúa config/limites.php con una variable de entorno temporal. */
+    private function leerLimitesCon(string $variable, string $valor): array
+    {
+        $anterior = [$_ENV[$variable] ?? null, $_SERVER[$variable] ?? null, getenv($variable)];
+        $_ENV[$variable] = $_SERVER[$variable] = $valor;
+        putenv("{$variable}={$valor}");
+
+        try {
+            return require config_path('limites.php');
+        } finally {
+            [$env, $server, $putenv] = $anterior;
+            if ($env === null) {
+                unset($_ENV[$variable]);
+            } else {
+                $_ENV[$variable] = $env;
+            }
+            if ($server === null) {
+                unset($_SERVER[$variable]);
+            } else {
+                $_SERVER[$variable] = $server;
+            }
+            putenv($putenv === false ? $variable : "{$variable}={$putenv}");
+        }
     }
 }

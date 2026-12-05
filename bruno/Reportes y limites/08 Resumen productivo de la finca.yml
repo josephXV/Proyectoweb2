@@ -28,6 +28,7 @@ runtime:
           expect(areas.area_sembrada).to.equal(5);
           expect(areas.total_distribuido).to.equal(8);
           expect(areas.area_sin_clasificar).to.equal(2);
+          expect(areas.area_sin_lotes).to.equal(60);
           expect(areas.area_sin_seccionar).to.equal(30);
         });
         test("Reparte la producción por etapa vigente", function () {

@@ -217,6 +217,7 @@ class ReporteService
             ...$respuesta,
             'total_distribuido' => $this->hectareas($distribuido),
             'area_sin_clasificar' => $this->hectareas($acumulado['area_total_secciones'] - $distribuido),
+            'area_sin_lotes' => $this->hectareas($acumulado['area_total_fincas'] - $acumulado['area_total_lotes']),
             'area_sin_seccionar' => $this->hectareas($acumulado['area_total_lotes'] - $acumulado['area_total_secciones']),
             'unidad_medida' => self::UNIDAD_MEDIDA,
         ];

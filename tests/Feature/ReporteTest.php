@@ -168,6 +168,7 @@ class ReporteTest extends TestCase
                 'area_disponible' => 3,
                 'total_distribuido' => 16,
                 'area_sin_clasificar' => 11,
+                'area_sin_lotes' => 80,
                 'area_sin_seccionar' => 43,
                 'unidad_medida' => 'hectareas',
             ]);
@@ -235,6 +236,16 @@ class ReporteTest extends TestCase
             ->assertJsonPath('data.totales.unidades_sin_etapa', 0);
     }
 
+    public function test_filtro_de_finca_vacio_se_ignora(): void
+    {
+        $this->autenticar();
+
+        $this->getJson('/api/reportes/produccion?finca_id=')
+            ->assertOk()
+            ->assertJsonPath('data.finca_id', null)
+            ->assertJsonPath('data.totales.cantidad_unidades', 5);
+    }
+
     public function test_filtro_de_finca_invalido_o_eliminado_devuelve_422(): void
     {
         $this->autenticar();
@@ -271,6 +282,7 @@ class ReporteTest extends TestCase
             ->assertJsonPath('data.finca.area_total', 100)
             ->assertJsonPath('data.areas.cantidad_lotes', 2)
             ->assertJsonPath('data.areas.area_sembrada', 8)
+            ->assertJsonPath('data.areas.area_sin_lotes', 40)
             ->assertJsonPath('data.areas.area_sin_seccionar', 37)
             ->assertJsonPath('data.produccion.finca_id', $this->fincaA->id)
             ->assertJsonPath('data.produccion.totales.area_en_unidades', 7.75)

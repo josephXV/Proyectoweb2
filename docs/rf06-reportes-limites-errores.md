@@ -53,6 +53,7 @@ Incluye todas las fincas no eliminadas, activas o inactivas, con sus lotes y sec
       "area_disponible": 1,
       "total_distribuido": 8,
       "area_sin_clasificar": 2,
+      "area_sin_lotes": 60,
       "area_sin_seccionar": 30,
       "unidad_medida": "hectareas"
     },
@@ -74,6 +75,7 @@ Incluye todas las fincas no eliminadas, activas o inactivas, con sus lotes y sec
         "area_disponible": 1,
         "total_distribuido": 8,
         "area_sin_clasificar": 2,
+        "area_sin_lotes": 60,
         "area_sin_seccionar": 30,
         "unidad_medida": "hectareas"
       }
@@ -84,6 +86,7 @@ Incluye todas las fincas no eliminadas, activas o inactivas, con sus lotes y sec
 
 - `total_distribuido`: suma de las cuatro categorías de RF-04.
 - `area_sin_clasificar`: área de las secciones que todavía no se asignó a ninguna categoría.
+- `area_sin_lotes`: área de las fincas que todavía no se asignó a ningún lote.
 - `area_sin_seccionar`: área de los lotes que todavía no se dividió en secciones.
 
 ### 1.3 Reporte de producción
@@ -121,7 +124,7 @@ Incluye todas las fincas no eliminadas, activas o inactivas, con sus lotes y sec
 }
 ```
 
-El ejemplo muestra una sola etapa; la respuesta real lista el catálogo completo ordenado por `orden`, incluidas las etapas sin producción (con ceros) y las inactivas que aún tienen asignaciones vigentes.
+El ejemplo muestra una sola etapa; la respuesta real lista el catálogo completo ordenado por `orden` (y por identificador si coinciden). Incluye las etapas sin producción, con ceros, y las inactivas. Una etapa inactiva puede seguir mostrando producción, porque inactivarla no cancela las asignaciones vigentes.
 
 Reglas:
 
@@ -129,7 +132,7 @@ Reglas:
 - `area_sembrada_registrada` suma el área sembrada de RF-04 en secciones de estructura activa: sección no inactiva, lote activo y finca activa. Como RF-04 impide que las unidades activas superen el área sembrada de su sección, `area_sembrada_sin_unidades` nunca es negativa.
 - `cantidad_secciones` de los totales cuenta secciones únicas. No es la suma de las secciones de cada etapa, porque una sección con unidades en dos etapas aparece en ambas.
 - Una unidad sin etapa asignada cuenta en `unidades_sin_etapa` y `area_sin_etapa`, nunca en una etapa.
-- `finca_id` debe ser un entero de una finca no eliminada; si no, responde 422.
+- `finca_id` debe ser un entero de una finca no eliminada; si no, responde 422. Un `finca_id` vacío se ignora y devuelve el reporte de todas las fincas.
 
 ### 1.4 Resumen productivo de una finca
 
@@ -173,6 +176,8 @@ Se usan los limitadores de Laravel (`RateLimiter`) con el middleware `throttle`.
 | `LOGIN_MAX_ATTEMPTS` | 5 | Intentos fallidos de inicio de sesión por correo e IP antes de bloquear |
 | `LOGIN_LOCKOUT_SECONDS` | 60 | Duración del bloqueo por intentos fallidos |
 
+Un valor vacío o no numérico usa el valor por defecto, y ningún límite baja de 1. Así un `.env` mal escrito no deja la API respondiendo 429 a todo.
+
 - **Limitador `api`** (`AppServiceProvider`): se aplica al grupo autenticado de `routes/api.php`, después de `auth:sanctum`, para contar por usuario y no por IP. Así los usuarios que comparten red no se afectan entre sí. Cubre todos los módulos, incluidos los reportes.
 - **Limitador `login`**: se aplica a `POST /api/login` y cuenta por IP.
 - **Intentos fallidos** (`AuthController`): cada contraseña incorrecta suma un intento para la pareja correo + IP. Después de 5, ese correo queda bloqueado 60 segundos aunque la siguiente contraseña sea correcta. Un inicio de sesión correcto reinicia el contador. El bloqueo de un correo no impide que otros usuarios inicien sesión.
@@ -209,14 +214,19 @@ Los contadores se guardan en el almacén de caché configurado (`CACHE_STORE=dat
 | 404 | URL que no existe | `La ruta solicitada no existe.` |
 | 405 | Método HTTP no admitido por la ruta | `El método HTTP no está permitido para esta ruta.` |
 | 409 | Conflicto de negocio | Mensaje propio del módulo, por ejemplo `La unidad ya se encuentra en esa etapa.` |
+| 413 | Cuerpo de la solicitud demasiado grande | `El contenido de la solicitud es demasiado grande.` |
 | 422 | Datos no válidos | Mensajes de validación en español, con `errors` |
 | 429 | Límite superado | `Demasiadas solicitudes. Intente de nuevo en N segundos.` |
 | 500 | Error inesperado con `APP_DEBUG=false` | `Error interno del servidor.` |
+| 503 | API en mantenimiento (`php artisan down`) | `El servicio no está disponible temporalmente. Intente de nuevo más tarde.` |
+
+Cualquier otro código 4xx usa `La solicitud no es válida.` y cualquier otro 5xx, `Error interno del servidor.`
 
 Decisiones:
 
-- Los mensajes de Laravel, Symfony y Spatie para 401, 403, 404 y 405 estaban en inglés y, con `APP_DEBUG=true`, incluían la traza y rutas del servidor. El 404 además revelaba el modelo (`No query results for model [App\Models\Finca] 999`). Ahora esos códigos siempre usan el mensaje propio, sin traza, también en desarrollo.
-- Los 409 y demás errores HTTP con mensaje propio del proyecto conservan su mensaje.
+- Los mensajes de Laravel, Symfony y Spatie estaban en inglés (`Service Unavailable`, `The POST data is too large.`) y, con `APP_DEBUG=true`, incluían la traza y rutas del servidor. El 404 además revelaba el modelo (`No query results for model [App\Models\Finca] 999`). Ahora los errores HTTP usan siempre el mensaje de la tabla, sin traza, también en desarrollo.
+- Solo el 409 conserva el mensaje de la excepción que lo produce, porque es el único que el proyecto lanza con texto propio (`HistorialEtapaController`). Los 409 que devuelven los controladores con `response()->json()` no pasan por este manejador y quedan igual.
+- Las respuestas que los controladores construyen directamente, como el 401 de credenciales incorrectas o el 422 de condición inválida de RF-04, no cambian.
 - Un error 500 conserva la página de depuración de Laravel cuando `APP_DEBUG=true` y oculta todo detalle cuando `APP_DEBUG=false`, como debe estar en producción.
 - Las rutas web (fuera de `api/*`) no cambian.
 
@@ -236,7 +246,7 @@ El idioma por defecto pasa a `es` (`config/app.php` y `APP_LOCALE=es` en `.env.e
 }
 ```
 
-En una instalación existente cambiar `APP_LOCALE=en` por `APP_LOCALE=es` en `.env`.
+En una instalación existente cambiar `APP_LOCALE=en` por `APP_LOCALE=es` en `.env`. Las pruebas no dependen de ese archivo: `phpunit.xml` fija el idioma y los límites, de modo que dan el mismo resultado con cualquier `.env`.
 
 ## 4. Pruebas
 
@@ -247,8 +257,8 @@ php artisan test --filter=ManejoErroresTest
 php artisan test
 ```
 
-- `ReporteTest`: permisos, totales exactos de áreas y producción en un escenario con varias fincas, lotes, secciones y etapas. También cubre el historial que no cuenta, unidades inactivas y sin etapa, estructura inactiva y eliminada, el filtro por finca, 404, 422 y datos vacíos.
-- `LimiteSolicitudesTest`: encabezados, 429 de la API, límite independiente por usuario, reportes limitados, bloqueo por intentos fallidos, reinicio tras un login correcto, expiración del bloqueo y límite por IP del login.
-- `ManejoErroresTest`: formato y mensajes de 401, 403, 404, 405, 409, 422 y 500, sin traza con `APP_DEBUG=true`, y rutas web sin cambios.
+- `ReporteTest`: permisos, totales exactos de áreas y producción en un escenario con varias fincas, lotes, secciones y etapas. También cubre el historial que no cuenta, unidades inactivas y sin etapa, estructura inactiva y eliminada, el filtro por finca (vacío, inválido o eliminado), 404 y datos vacíos.
+- `LimiteSolicitudesTest`: encabezados, 429 de la API, límite independiente por usuario, reportes limitados, bloqueo por intentos fallidos, reinicio tras un login correcto, expiración del bloqueo, límite por IP del login y valores vacíos o inválidos en `.env`.
+- `ManejoErroresTest`: formato y mensajes de 400, 401, 403, 404, 405, 409, 413, 422, 500 y 503, mensajes del framework en inglés reemplazados, sin traza con `APP_DEBUG=true` en los errores HTTP, depuración de Laravel conservada en el 500 con `APP_DEBUG=true` y rutas web sin cambios.
 
 En Bruno ejecutar la carpeta **Reportes y limites** desde `00 Login administrador`. Crea su propia finca, lote, sección, área sembrada, unidad y etapa, y comprueba los valores exactos de los tres reportes. También verifica el consultor, los errores 401, 404, 405 y 422, los encabezados del límite y el bloqueo 429 tras cinco intentos fallidos. El bloqueo usa un correo ficticio distinto en cada ejecución, de modo que no afecta a los usuarios de prueba. La carpeta puede repetirse.

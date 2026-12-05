@@ -249,8 +249,9 @@ Requiere autenticación y permiso `consultar`. Después de la actualización ant
 | 422 | Datos no válidos |
 | 429 | Demasiadas solicitudes (ver límites abajo) |
 | 500 | Error interno; con `APP_DEBUG=false` no expone detalles |
+| 503 | API en mantenimiento |
 
-Todos los errores responden `{"message": "..."}` en español; los 422 agregan `errors` por campo. Los mensajes de Laravel en inglés y la traza de depuración ya no aparecen en los errores 401, 403, 404 y 405.
+Los errores responden `{"message": "..."}` en español; los 422 agregan `errors` por campo. Los mensajes de Laravel en inglés y la traza de depuración ya no aparecen en los errores HTTP. Solo un 500 con `APP_DEBUG=true` conserva la depuración de Laravel.
 
 ### Limitación de solicitudes
 
@@ -469,6 +470,7 @@ Sanctum relaciona los tokens con los usuarios mediante `tokenable_type` y `token
 - Los reportes no almacenan datos: el total sembrado sale de `areas.area_sembrada` (RF-04) y el reparto por etapa, de la etapa vigente de las unidades en producción (RF-05).
 - El reporte de áreas incluye fincas, lotes y secciones no eliminados, igual que los resúmenes de RF-04. El de producción solo cuenta estructura activa.
 - Las hectáreas se suman en centésimas y se devuelven como números con dos decimales.
+- El reporte de áreas informa también el área sin asignar a lotes (`area_sin_lotes`) y la de lotes sin seccionar (`area_sin_seccionar`).
 
 ## Integración
 

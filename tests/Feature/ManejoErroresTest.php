@@ -7,9 +7,12 @@ use App\Models\Finca;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class ManejoErroresTest extends TestCase
@@ -129,6 +132,42 @@ class ManejoErroresTest extends TestCase
         $this->getJson('/api/prueba-error-interno')
             ->assertInternalServerError()
             ->assertExactJson(['message' => 'Error interno del servidor.']);
+    }
+
+    public function test_mensajes_del_framework_en_ingles_se_reemplazan(): void
+    {
+        $casos = [
+            '/api/prueba-413' => [413, fn () => throw new PostTooLargeException('The POST data is too large.'), 'El contenido de la solicitud es demasiado grande.'],
+            '/api/prueba-503' => [503, fn () => throw new HttpException(503, 'Service Unavailable'), 'El servicio no está disponible temporalmente. Intente de nuevo más tarde.'],
+            '/api/prueba-400' => [400, fn () => throw new HttpException(400, 'Bad Request'), 'La solicitud no es válida.'],
+            '/api/prueba-418' => [418, fn () => throw new HttpException(418, "I'm a teapot"), 'La solicitud no es válida.'],
+        ];
+
+        foreach ($casos as $ruta => [$codigo, $accion, $mensaje]) {
+            Route::middleware('api')->get($ruta, $accion);
+            $this->getJson($ruta)->assertStatus($codigo)->assertExactJson(['message' => $mensaje]);
+        }
+    }
+
+    public function test_409_conserva_el_mensaje_de_una_excepcion_http(): void
+    {
+        Route::middleware('api')->get('/api/prueba-409', fn () => throw new ConflictHttpException('La unidad ya se encuentra en esa etapa.'));
+        Route::middleware('api')->get('/api/prueba-409-vacio', fn () => throw new ConflictHttpException);
+
+        $this->getJson('/api/prueba-409')->assertConflict()
+            ->assertExactJson(['message' => 'La unidad ya se encuentra en esa etapa.']);
+        $this->getJson('/api/prueba-409-vacio')->assertConflict()
+            ->assertExactJson(['message' => 'La operación entra en conflicto con el estado actual del recurso.']);
+    }
+
+    public function test_500_con_debug_activo_conserva_la_depuracion_de_laravel(): void
+    {
+        Route::middleware('api')->get('/api/prueba-error-debug', fn () => throw new RuntimeException('detalle interno'));
+
+        $this->getJson('/api/prueba-error-debug')
+            ->assertInternalServerError()
+            ->assertJsonPath('message', 'detalle interno')
+            ->assertJsonStructure(['exception', 'trace']);
     }
 
     public function test_las_rutas_web_conservan_el_manejo_de_laravel(): void
