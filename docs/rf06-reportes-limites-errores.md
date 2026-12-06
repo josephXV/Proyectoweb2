@@ -256,6 +256,7 @@ Una sección sin distribución registrada aparece con las cuatro categorías en 
       "area_sembrada_registrada": 5,
       "area_en_unidades": 3,
       "area_sembrada_sin_unidades": 2,
+      "area_en_unidades_pendiente_de_conciliar": 0,
       "cantidad_unidades": 1,
       "cantidad_secciones": 1,
       "unidades_con_etapa": 1,
@@ -273,7 +274,8 @@ El ejemplo muestra una sola etapa; la respuesta real lista el catálogo completo
 Reglas:
 
 - Solo cuentan unidades **en producción**: activas, con superficie positiva, en una sección en uso, lote activo y finca activa. Es el mismo filtro de RF-05, que cumple el requisito de que una sección sin área sembrada no aparezca en producción.
-- `area_sembrada_registrada` suma el área sembrada de RF-04 en secciones de estructura activa: sección no inactiva, lote activo y finca activa. Como RF-04 impide que las unidades activas superen el área sembrada de su sección, `area_sembrada_sin_unidades` nunca es negativa.
+- `area_sembrada_registrada` suma el área sembrada de RF-04 en secciones de estructura activa. `area_sembrada_sin_unidades` suma lo que resta en cada sección después de descontar sus unidades activas, con un mínimo de cero por sección.
+- `area_en_unidades_pendiente_de_conciliar` suma las hectáreas de unidades que exceden el área declarada en su propia sección. Permite detectar datos anteriores a RF-04. Por ejemplo, una unidad antigua de 3 ha en una sección sin distribución se conserva en el reporte y aporta 3 ha pendientes de conciliar. Las hectáreas libres de otra sección se mantienen en su propio total. Para conciliar, registrar la superficie real con `PATCH /api/secciones/{seccion}/areas`.
 - `cantidad_secciones` de los totales cuenta secciones únicas. No es la suma de las secciones de cada etapa, porque una sección con unidades en dos etapas aparece en ambas.
 - Una unidad sin etapa asignada cuenta en `unidades_sin_etapa` y `area_sin_etapa`, nunca en una etapa.
 
@@ -402,7 +404,7 @@ php artisan test --filter=ManejoErroresTest
 php artisan test
 ```
 
-- `ReporteTest`: permisos de los seis reportes, totales exactos de áreas (por finca, lote y sección), totales por condición y producción en un escenario con varias fincas, lotes, secciones y etapas. También cubre el historial que no cuenta, unidades inactivas y sin etapa, estructura inactiva y eliminada, los filtros por finca y por lote (vacíos, inválidos o eliminados), 404 y datos vacíos.
+- `ReporteTest`: permisos de los seis reportes, totales exactos de áreas por finca, lote y sección, y producción por etapa vigente. También cubre filtros, unidades inactivas o sin etapa, estructura eliminada, datos vacíos y la conciliación de unidades registradas antes de RF-04.
 - `LimiteSolicitudesTest`: encabezados, 429 de la API, límite independiente por usuario, reportes limitados, bloqueo por intentos fallidos, reinicio tras un login correcto, expiración del bloqueo, límite por IP del login y valores vacíos o inválidos en `.env`.
 - `ManejoErroresTest`: formato y mensajes de 400, 401 (también sin encabezado `Accept`), 403, 404, 405, 409, 413, 422, 500 y 503, mensajes del framework en inglés reemplazados, sin traza con `APP_DEBUG=true` en los errores HTTP, depuración de Laravel conservada en el 500 con `APP_DEBUG=true` y rutas web sin cambios.
 

@@ -25,5 +25,8 @@ runtime:
           expect(res.body.data.finca_id).to.equal(null);
           expect(res.body.data.etapas).to.be.an("array").that.is.not.empty;
           expect(totales.area_sembrada_sin_unidades).to.be.at.least(0);
+          expect(totales.area_en_unidades_pendiente_de_conciliar).to.be.at.least(0);
+          expect(totales.area_sembrada_registrada + totales.area_en_unidades_pendiente_de_conciliar)
+            .to.be.closeTo(totales.area_en_unidades + totales.area_sembrada_sin_unidades, 0.001);
           expect(totales.area_con_etapa + totales.area_sin_etapa).to.be.closeTo(totales.area_en_unidades, 0.001);
         });

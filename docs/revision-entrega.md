@@ -1,8 +1,8 @@
 # Revisión de integración y entrega
 
-Fecha de revisión: 4 de diciembre de 2026.
+Fecha de revisión: 5 de diciembre de 2026.
 
-Revisión sobre `main` (`3da622a`) con el ajuste del límite sembrado y las correcciones de integración. El enunciado de Proyecto 01 pide cubrir RF-01 a RF-06, autenticación, permisos y limitación de solicitudes.
+Se partió de `main` (`04dc1ac`), con RF-01 a RF-06 integrados. Se contrastaron los entregables con el enunciado de Proyecto 01 y se encontraron las 14 rutas que enumera. La API también incluye autenticación, permisos y limitación de solicitudes.
 
 ## Resultado del aporte de Franklin
 
@@ -10,7 +10,7 @@ RF-05 tiene implementadas sus ocho operaciones: registrar y actualizar el catál
 
 RF-05 usa `areas.area_sembrada` al crear unidades. RF-04 comprueba el límite inverso al reducir el área sembrada. Las pruebas cubren el límite exacto, el exceso de 0.01 ha, una sección sin área sembrada registrada y las unidades inactivas.
 
-La suite integrada de Laravel aprobó 104 pruebas con 609 comprobaciones. Se aplicaron las migraciones a una base vacía y a bases con datos anteriores. Las distribuciones compatibles se trasladan a `areas` antes de retirar las columnas duplicadas. Si ya se retiraron, los registros de `areas` se conservan. Cuando la distribución anterior no está en la base, se carga a partir de los datos reales o de un respaldo.
+La suite integrada de Laravel aprobó 159 pruebas con 964 comprobaciones. Se verificó una instalación con `php artisan migrate --seed` y la actualización de datos anteriores. El reporte de producción separa las hectáreas sembradas sin unidades de las hectáreas de unidades pendientes de conciliar. El reporte mantiene los datos de la unidad hasta que se registre la distribución real de su sección.
 
 ## Consumo comprobado con Bruno
 
@@ -23,12 +23,13 @@ Se ejecutaron las solicitudes contra la API local con Bruno CLI 4.4.0, además d
 | Historial productivo | 25 | 26 |
 | Consultas por etapa | 24 | 30 |
 | RF-04 - Áreas | 40 | 45 |
-| Estructura y acceso | 30 | 30 |
-| Total | 155 | 167 |
+| Reportes y límites | 29 | 37 |
+| Estructura y acceso | 31 | 31 |
+| Total | 185 | 205 |
 
-La ejecución recursiva aprobó 155 solicitudes y 167 comprobaciones en dos recorridos consecutivos sobre la misma base. Todas las solicitudes verifican su respuesta. La estructura y las áreas preparan sus registros y guardan sus identificadores y tokens como variables.
+La colección completa aprobó 185 solicitudes y 205 comprobaciones desde una base nueva. Cada recorrido prepara sus datos y verifica sus respuestas. Los reportes comprueban los totales de hectáreas y el bloqueo de inicio de sesión.
 
-Los códigos 401, 403, 404, 409 y 422 son resultados esperados de los casos de error, no solicitudes fallidas. Las pruebas están en bloques `type: tests`, de manera que Bruno las registra en su resumen. Las variables de token se expresan como cadenas YAML entre comillas.
+Los casos negativos comprueban las respuestas 401, 403, 404, 405, 409, 422 y 429. Bruno registra las pruebas en bloques `type: tests`. La colección guarda los tokens obtenidos al iniciar sesión en variables.
 
 Para repetir las pruebas, iniciar la API como indica el README, abrir la colección `bruno` y ejecutar cada carpeta desde su solicitud de login. También se pueden ejecutar desde esa carpeta con:
 
@@ -76,6 +77,6 @@ La estructura utiliza los conceptos de la guía: migraciones, claves foráneas, 
 
 La guía también enseña API Resources. El enunciado de Proyecto 01 no los exige expresamente; se conserva el formato JSON directo del repositorio para mantener la integración con los otros módulos. No se cambian las respuestas existentes solo por añadir una capa adicional.
 
-Las pruebas demuestran los comportamientos comprobados; la aprobación final depende además de integrar las áreas, los reportes y la defensa. El enunciado asigna 50 puntos a la defensa, por lo que conviene poder explicar las reglas y recorrer una siembra completa desde Bruno.
+Las pruebas cubren el recorrido integrado de áreas, etapas y reportes. Para los 50 puntos de la defensa, el equipo debe ejecutar la demostración y explicar sus reglas de negocio.
 
 El [guion de defensa de RF-05](defensa-rf05.md) propone una demostración de diez minutos con las solicitudes existentes de Bruno y los archivos que explican cada comportamiento.

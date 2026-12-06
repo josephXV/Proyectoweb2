@@ -209,17 +209,29 @@ class ReporteService
             ->values()
             ->all();
 
-        $registrada = $this->areaSembradaRegistrada($fincaId, $loteId);
-        $enUnidades = $this->sumarUnidades($unidades);
+        $sembradaPorSeccion = $this->areaSembradaPorSeccion($fincaId, $loteId);
+        $unidadesPorSeccion = $unidades->groupBy('seccion_id')
+            ->map(fn (Collection $grupo): int => $this->sumarUnidades($grupo));
+
+        // La superficie sobrante de una sección no cubre faltantes de otra.
+        $sinUnidades = $sembradaPorSeccion->sum(fn (int $area, int $seccionId): int => max(
+            0,
+            $area - $unidadesPorSeccion->get($seccionId, 0),
+        ));
+        $porConciliar = $unidadesPorSeccion->sum(fn (int $area, int $seccionId): int => max(
+            0,
+            $area - $sembradaPorSeccion->get($seccionId, 0),
+        ));
 
         return [
             'finca_id' => $fincaId,
             'lote_id' => $loteId,
             'etapas' => $etapas,
             'totales' => [
-                'area_sembrada_registrada' => $this->hectareas($registrada),
-                'area_en_unidades' => $this->hectareas($enUnidades),
-                'area_sembrada_sin_unidades' => $this->hectareas($registrada - $enUnidades),
+                'area_sembrada_registrada' => $this->hectareas($sembradaPorSeccion->sum()),
+                'area_en_unidades' => $this->hectareas($unidadesPorSeccion->sum()),
+                'area_sembrada_sin_unidades' => $this->hectareas($sinUnidades),
+                'area_en_unidades_pendiente_de_conciliar' => $this->hectareas($porConciliar),
                 'cantidad_unidades' => $unidades->count(),
                 'cantidad_secciones' => $unidades->pluck('seccion_id')->unique()->count(),
                 'unidades_con_etapa' => $conEtapa->count(),
@@ -374,10 +386,11 @@ class ReporteService
     /**
      * Área sembrada declarada en RF-04 para secciones de estructura activa:
      * sección no inactiva, lote activo y finca activa, ninguno eliminado.
-     * Es el mismo criterio de estructura que exige enProduccion(), por lo que
-     * la superficie de las unidades nunca supera este total.
+     * La clave de sección permite conciliar las unidades con su propia área.
+     *
+     * @return Collection<int, int>
      */
-    private function areaSembradaRegistrada(?int $fincaId, ?int $loteId): int
+    private function areaSembradaPorSeccion(?int $fincaId, ?int $loteId): Collection
     {
         return Area::query()
             ->whereHas('seccion', fn (Builder $secciones) => $secciones
@@ -387,8 +400,8 @@ class ReporteService
                     ->where('estado', 'activo')
                     ->when($fincaId, fn (Builder $consulta) => $consulta->where('finca_id', $fincaId))
                     ->whereHas('finca', fn (Builder $fincas) => $fincas->where('estado', 'activa'))))
-            ->pluck('area_sembrada')
-            ->sum(fn ($valor) => $this->centesimas($valor));
+            ->pluck('area_sembrada', 'seccion_id')
+            ->map(fn ($valor): int => $this->centesimas($valor));
     }
 
     private function sumarUnidades(Collection $unidades): int

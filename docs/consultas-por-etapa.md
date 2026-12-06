@@ -115,11 +115,11 @@ erDiagram
     }
 ```
 
-El diagrama muestra las entidades productivas integradas hasta ahora y sus claves principales; no incluye autenticación ni el módulo de áreas aún no publicado. La base completa conserva las tablas de Sanctum y permisos.
+El diagrama se centra en las entidades que intervienen en RF-05. El [diagrama integrado del README](../README.md#diagrama-entidad-relación-integrado) incluye también áreas, autenticación y permisos.
 
 ## Preparación y pruebas
 
-En una instalación existente con las partes anteriores basta actualizar la rama. En una instalación nueva seguir el README, ejecutar las migraciones y cargar `RolesSeeder`. Esta parte no introduce migraciones adicionales.
+Para una instalación nueva, seguir el [README](../README.md#instalación) y ejecutar `php artisan migrate --seed`. El seeder principal carga los usuarios, sus roles y el catálogo de etapas.
 
 ```bash
 php artisan test --compact --filter=ConsultaEtapaTest
@@ -132,4 +132,4 @@ En Bruno ejecutar **Consultas por etapa** desde `00 Login administrador`. La car
 
 ## Integración con RF-06
 
-Las hectáreas de las unidades se asignan a etapas dentro del área sembrada que registra RF-04. Para construir RF-06, usar RF-04 para el total sembrado y RF-05 para distribuir por etapa vigente la superficie de las unidades. RF-06 aplica esta regla en `GET /api/reportes/produccion-por-etapa` y `GET /api/fincas/{finca}/resumen`; ver `docs/rf06-reportes-limites-errores.md`.
+RF-06 usa el área sembrada de RF-04 para el total registrado y la etapa vigente de RF-05 para distribuir la superficie de las unidades. Estas cifras están disponibles en `GET /api/reportes/produccion-por-etapa` y `GET /api/fincas/{finca}/resumen`. El [documento de RF-06](rf06-reportes-limites-errores.md) describe los totales y su conciliación.

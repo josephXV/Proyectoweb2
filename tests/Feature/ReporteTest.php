@@ -220,6 +220,7 @@ class ReporteTest extends TestCase
             'area_sembrada_registrada' => 10,
             'area_en_unidades' => 8.75,
             'area_sembrada_sin_unidades' => 1.25,
+            'area_en_unidades_pendiente_de_conciliar' => 0,
             'cantidad_unidades' => 5,
             'cantidad_secciones' => 3,
             'unidades_con_etapa' => 4,
@@ -243,6 +244,37 @@ class ReporteTest extends TestCase
             ->assertJsonPath('data.totales.cantidad_unidades', 4)
             ->assertJsonPath('data.totales.cantidad_secciones', 2)
             ->assertJsonPath('data.totales.unidades_sin_etapa', 0);
+    }
+
+    public function test_reporte_separa_unidades_anteriores_a_rf04_de_las_hectareas_sin_unidades(): void
+    {
+        $this->autenticar('administrador');
+        $finca = $this->finca('F-ANTERIOR', 40);
+        $lote = $finca->lotes()->create(['codigo' => 'L-ANT', 'nombre' => 'Lote anterior', 'area_total' => 25]);
+        $seccion = $this->seccion($lote, 'S-ANT', 12.5);
+        $unidad = $this->unidad($seccion, 'U-ANT', 3, $this->etapa1);
+        $ruta = "/api/reportes/produccion-por-etapa?finca_id={$finca->id}";
+
+        $this->getJson($ruta)->assertOk()
+            ->assertJsonPath('data.totales.area_sembrada_registrada', 0)
+            ->assertJsonPath('data.totales.area_en_unidades', 3)
+            ->assertJsonPath('data.totales.area_sembrada_sin_unidades', 0)
+            ->assertJsonPath('data.totales.area_en_unidades_pendiente_de_conciliar', 3)
+            ->assertJsonPath('data.etapas.0.area_sembrada', 3);
+
+        $this->seccion($lote, 'S-NUEVA', 10, ['area_sembrada' => 5]);
+        $this->getJson("/api/fincas/{$finca->id}/resumen")->assertOk()
+            ->assertJsonPath('data.produccion.totales.area_sembrada_registrada', 5)
+            ->assertJsonPath('data.produccion.totales.area_sembrada_sin_unidades', 5)
+            ->assertJsonPath('data.produccion.totales.area_en_unidades_pendiente_de_conciliar', 3);
+
+        $this->patchJson("/api/secciones/{$seccion->id}/areas", ['area_sembrada' => 4])->assertOk();
+        $this->getJson($ruta)->assertOk()
+            ->assertJsonPath('data.totales.area_sembrada_sin_unidades', 6)
+            ->assertJsonPath('data.totales.area_en_unidades_pendiente_de_conciliar', 0)
+            ->assertJsonPath('data.etapas.0.area_sembrada', 3);
+
+        $this->assertDatabaseHas('historial_etapas', ['unidad_productiva_id' => $unidad->id, 'estado' => 'activa']);
     }
 
     public function test_filtro_de_finca_vacio_se_ignora(): void

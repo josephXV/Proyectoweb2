@@ -40,5 +40,6 @@ runtime:
           expect(produccion.totales.area_sembrada_registrada).to.equal(5);
           expect(produccion.totales.area_en_unidades).to.equal(3);
           expect(produccion.totales.area_sembrada_sin_unidades).to.equal(2);
+          expect(produccion.totales.area_en_unidades_pendiente_de_conciliar).to.equal(0);
           expect(produccion.totales.unidades_sin_etapa).to.equal(0);
         });
