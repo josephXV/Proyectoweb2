@@ -25,7 +25,7 @@ API REST para administrar la estructura física y productiva de una empresa dedi
 
 ## Instalación
 
-Requisitos: PHP 8.3+, Composer y Git.
+Requisitos: PHP 8.3 o superior con `pdo_sqlite` habilitado, Composer y Git.
 
 ```bash
 git clone https://github.com/josephXV/Proyectoweb2.git
@@ -47,15 +47,13 @@ Preparar la aplicación:
 
 ```bash
 php artisan key:generate
-php artisan migrate
-php artisan db:seed --class=RolesSeeder
-php artisan db:seed --class=EtapasProductivasSeeder
+php artisan migrate --seed
 php artisan serve
 ```
 
 Si `migrate` pregunta si desea crear la base de datos SQLite, responder `yes`.
 
-Los dos `db:seed` pueden reemplazarse por `php artisan migrate --seed` o `php artisan db:seed`, que ejecutan ambos seeders. Se pueden repetir sin duplicar datos.
+En una base ya migrada, `php artisan db:seed` carga los roles, los usuarios de prueba y el catálogo de etapas. Se puede repetir sin duplicar esos datos.
 
 La API queda disponible en `http://127.0.0.1:8000/api`.
 
@@ -469,13 +467,13 @@ Sanctum relaciona los tokens con los usuarios mediante `tokenable_type` y `token
 ## Actualización desde bases anteriores
 
 - `2026_12_04_105000_preserve_distribucion_areas` copia las distribuciones compatibles a `areas` antes de retirar las columnas duplicadas. Si las dos fuentes difieren o las hectáreas son incompatibles, se detiene para que se concilien los datos antes de continuar.
-- Si la eliminación de columnas ya se ejecutó y había valores que quedaron fuera de `areas`, recuperar la distribución desde un respaldo o cargarla con los datos reales. Las unidades y sus historiales permanecen en sus tablas.
+- Si la eliminación de columnas ya se ejecutó y había valores que quedaron fuera de `areas`, recuperar la distribución desde un respaldo o cargarla con los datos reales. Las unidades y sus historiales permanecen en sus tablas. El reporte muestra la superficie que requiere conciliación en `area_en_unidades_pendiente_de_conciliar`.
 
 ### Reportes (RF-06)
 
 - Los reportes no almacenan datos: el total sembrado sale de `areas.area_sembrada` (RF-04) y el reparto por etapa, de la etapa vigente de las unidades en producción (RF-05).
-- Los reportes de áreas incluyen fincas, lotes y secciones no eliminados, igual que los resúmenes de RF-04. El de producción por etapa solo cuenta estructura activa, de modo que una sección sin área sembrada no aparece en producción.
-- Las hectáreas se suman en centésimas y se devuelven como números con dos decimales.
+- Los reportes de áreas incluyen fincas, lotes y secciones no eliminados, igual que los resúmenes de RF-04. El reporte de producción por etapa cuenta unidades activas con superficie positiva en secciones en uso, lotes activos y fincas activas.
+- El reporte compara las hectáreas sembradas de RF-04 con las unidades de cada sección. Las diferencias se muestran como superficie sin unidades o como superficie pendiente de conciliar. Las hectáreas se suman en centésimas.
 - Los reportes de áreas informan también el área sin asignar a lotes (`area_sin_lotes`) y la de lotes sin seccionar (`area_sin_seccionar`).
 
 ## Integración

@@ -74,6 +74,10 @@ Retomar **Historial productivo**, después de haber ejecutado `00` a `12`, y con
 
 Los casos con errores esperados también deben aprobar su comprobación en Bruno. El token identifica al usuario; los permisos de las rutas determinan qué operaciones puede realizar.
 
+## Cierre grupal con RF-06
+
+En **Reportes y limites**, ejecutar de `00` a `08` para mostrar el resumen de una finca con 5 ha sembradas, 3 ha en la etapa vigente y 2 ha sembradas sin unidades. Luego ejecutar `23` a `28` para mostrar el bloqueo `429` con el correo ficticio del recorrido.
+
 ## Preguntas para repasar
 
 - **¿Dónde están las claves foráneas?** En las migraciones. Relacionan la unidad con su sección y cada registro de historial con su unidad y etapa. Las relaciones Eloquent permiten consultar esas asociaciones desde PHP.
@@ -82,6 +86,6 @@ Los casos con errores esperados también deben aprobar su comprobación en Bruno
 - **¿Cómo se limita la superficie?** Al crear una unidad se compara la suma de superficies activas con el área sembrada de RF-04 dentro de una transacción. RF-04 también impide reducirla por debajo de las unidades activas.
 - **¿Qué pasa al inactivar una etapa del catálogo?** Se impiden nuevas asignaciones, pero se conservan las asignaciones vigentes y el historial para no ocultar producción ya registrada.
 - **¿Cómo se verificó?** La [revisión de entrega](revision-entrega.md) describe las pruebas de Laravel y las cuatro colecciones de Bruno que comprueban el módulo.
-- **¿Qué falta integrar?** Los reportes globales de RF-06 pueden utilizar las consultas por etapa para distribuir superficies y la tabla de áreas para obtener el total sembrado.
+- **¿Cómo encajan los reportes de RF-06?** RF-04 aporta las hectáreas sembradas y RF-05 aporta las unidades con su etapa vigente. En Bruno, **08 Resumen productivo de la finca** reúne ambas cifras. El ejemplo muestra 5 ha registradas, 3 ha en una unidad y 2 ha sembradas sin unidades.
 
 Para profundizar, seguir el recorrido de rutas, validaciones, controladores, modelos, migraciones y pruebas indicado en [Revisión de entrega](revision-entrega.md). Conviene practicar la demostración y explicar cada decisión con palabras propias.
